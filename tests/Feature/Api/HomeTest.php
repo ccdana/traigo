@@ -101,8 +101,7 @@ class HomeTest extends CampaignTestCase
                 'paid_orders' => 1,
                 'pending_orders' => 1,
                 'status' => 'open',
-                // El 1 y el 2 de diciembre.
-                'pending_days' => 2,
+                'pending_days' => 0,
             ]);
 
         DB::table('cash_closings')->insert([

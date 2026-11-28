@@ -63,6 +63,6 @@ enum UserRole: string
 
     public function canSell(): bool
     {
-        return $this->isStaff();
+        return in_array($this, [self::Content, self::Warehouse, self::Wholesale, self::Seller, self::Systems], true);
     }
 }

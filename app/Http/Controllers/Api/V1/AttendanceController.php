@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Services\Attendance\Attendance;
 use App\Support\ClientKey;
+use App\Support\Responses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,11 +28,20 @@ final class AttendanceController
         )])->header('Cache-Control', 'private, no-store');
     }
 
+    public function history(Request $request, Attendance $attendance): JsonResponse
+    {
+        $data = $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
+
+        return Responses::paginated($attendance->history($request->user(), $data['page'] ?? 1), Attendance::historyItem(...))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function store(Request $request, Attendance $attendance): JsonResponse
     {
         $key = ClientKey::require($request);
         $input = $request->validate([
             'kind' => ['required', 'in:entry,exit'],
+            'previous_mark_id' => ['nullable', 'string', 'regex:/^[1-9][0-9]{0,18}$/D'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'accuracy_m' => ['required', 'numeric', 'gt:0', 'max:100000'],

@@ -6,6 +6,8 @@ use App\Enums\UserRole;
 use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Support\Dates;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -17,14 +19,36 @@ final class Attendance
 
     private const MAX_ACCURACY_M = 30;
 
+    private function accepted(string $actor): Builder
+    {
+        return DB::table('attendance_attempts')->where('actor_id', $actor)->where('outcome', 'accepted');
+    }
+
+    public function history(User $user, int $page): LengthAwarePaginator
+    {
+        return $this->accepted($user->getKey())->orderByDesc('received_at')->orderByDesc('id_attempt')
+            ->paginate(20, ['id_attempt', 'kind', 'business_date', 'received_at'], 'page', $page);
+    }
+
+    public static function historyItem(object $mark): array
+    {
+        return [
+            'id' => (string) $mark->id_attempt,
+            'kind' => $mark->kind,
+            'date' => $mark->business_date,
+            'marked_at' => Dates::toApi($mark->received_at),
+        ];
+    }
+
     public function status(User $user): array
     {
         $now = now();
         $fence = $this->currentFence($now);
         $canConfigure = self::canConfigure($user);
-        $marks = DB::table('attendance_attempts')->where('actor_id', $user->getKey())
-            ->where('outcome', 'accepted')->where('business_date', $now->toDateString())
-            ->orderByDesc('received_at')->get()->groupBy('kind');
+        $actor = $user->getKey();
+        $latest = $this->latest($actor);
+        $marks = $this->accepted($actor)->where('business_date', $now->toDateString())
+            ->selectRaw('kind, max(received_at) as marked_at')->groupBy('kind')->pluck('marked_at', 'kind');
 
         return [
             'date' => $now->toDateString(),
@@ -36,9 +60,23 @@ final class Attendance
                 'latitude' => (float) $fence->center_latitude,
                 'longitude' => (float) $fence->center_longitude,
             ] : null,
-            'entry_at' => Dates::toApi($marks->get('entry')?->first()?->received_at),
-            'exit_at' => Dates::toApi($marks->get('exit')?->first()?->received_at),
+            'entry_at' => Dates::toApi($marks->get('entry')),
+            'exit_at' => Dates::toApi($marks->get('exit')),
+            'last_mark_id' => $latest === null ? null : (string) $latest->id_attempt,
+            'active_entry_at' => $latest?->kind === 'entry' ? Dates::toApi($latest->received_at) : null,
+            'next_kind' => $fence === null ? null : self::nextKind($latest),
         ];
+    }
+
+    private function latest(string $actor): ?object
+    {
+        return $this->accepted($actor)->whereNull('assignment_id')
+            ->orderByDesc('received_at')->orderByDesc('id_attempt')->first(['id_attempt', 'kind', 'received_at']);
+    }
+
+    private static function nextKind(?object $latest): string
+    {
+        return $latest?->kind === 'entry' ? 'exit' : 'entry';
     }
 
     public function configure(User $user, float $latitude, float $longitude): array
@@ -98,10 +136,9 @@ final class Attendance
 
     public function mark(User $user, string $clientKey, array $input): array
     {
-        $received = now();
         $actor = $user->getKey();
 
-        return DB::transaction(function () use ($actor, $clientKey, $input, $received): array {
+        return DB::transaction(function () use ($actor, $clientKey, $input): array {
             // La clave persiste aunque se reinicie la API o se venza la caché.
             DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', ["attendance:{$actor}"]);
             $kind = $input['kind'];
@@ -115,15 +152,15 @@ final class Attendance
                 return self::result($attempt->outcome, $attempt->received_at, $attempt->rejection_reason);
             }
 
-            $marks = DB::table('attendance_attempts')->where('actor_id', $actor)
-                ->where('outcome', 'accepted')->where('business_date', $received->toDateString())
-                ->orderBy('received_at')->pluck('received_at', 'kind');
-            if ($marks->has($kind)) {
-                return self::result('accepted', $marks->get($kind), null);
+            $latest = $this->latest($actor);
+            $lastMarkId = $latest === null ? null : (string) $latest->id_attempt;
+            if (array_key_exists('previous_mark_id', $input) && $input['previous_mark_id'] !== $lastMarkId) {
+                throw ApiException::conflict('mark_state_changed', 'Tu asistencia cambió. Revisa la acción disponible.');
             }
 
             $fix = Carbon::parse($input['captured_at']);
             DB::table('attendance_sites')->where('code', self::SITE_CODE)->sharedLock()->first();
+            $received = now();
             $fence = $this->currentFence($received);
             $accuracy = max(0.001, round((float) $input['accuracy_m'], 3));
             $distance = $fence === null ? null : round(self::distance(
@@ -132,7 +169,7 @@ final class Attendance
             ), 3);
             $testedDistance = $distance + ($fence?->edge_rule === 'accuracy_within' ? $accuracy : 0);
             $reason = match (true) {
-                $kind === 'exit' && (! $marks->has('entry') || Carbon::parse($marks->get('entry'))->gt($received)) => 'entry_required',
+                $kind !== self::nextKind($latest) => $kind === 'exit' ? 'entry_required' : 'exit_required',
                 $fence === null => 'site_unconfigured',
                 $fix->gt($received) || $fix->lt($received->copy()->subSeconds((int) $fence->max_fix_age_seconds)) => 'stale_location',
                 $accuracy > min(self::MAX_ACCURACY_M, (float) $fence->max_accuracy_m) => 'poor_accuracy',
@@ -180,7 +217,8 @@ final class Attendance
             'marked_at' => $outcome === 'accepted' ? Dates::toApi($received) : null,
             'reason' => $reason,
             'message' => match ($reason) {
-                'entry_required' => 'Primero marca la entrada de hoy.',
+                'entry_required' => 'Primero marca una entrada.',
+                'exit_required' => 'Marca la salida de tu entrada anterior.',
                 'site_unconfigured' => 'La sede aún no tiene un rango de asistencia configurado.',
                 'stale_location' => 'La ubicación ya no está vigente. Vuelve a marcar y revisa la hora del teléfono.',
                 'poor_accuracy' => 'La ubicación es demasiado imprecisa. Activa la ubicación precisa y vuelve a intentar.',

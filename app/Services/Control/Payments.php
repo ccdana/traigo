@@ -5,6 +5,7 @@ namespace App\Services\Control;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
 use App\Exceptions\ApiException;
 use App\Http\Resources\SaleOrder;
 use App\Models\Order;
@@ -27,10 +28,11 @@ use Illuminate\Support\Facades\DB;
 class Payments
 {
     /** @return array<string, mixed> */
-    public static function view(string $paymentId): array
+    public static function view(User $reviewer, string $paymentId): array
     {
         $payment = Payment::query()->find($paymentId) ?? throw self::missing();
         $order = Order::query()->with(['items', 'seller'])->findOrFail($payment->order_id);
+        self::authorize($reviewer, $order, $payment);
 
         return [
             'id' => $payment->getKey(),
@@ -55,20 +57,20 @@ class Payments
     }
 
     public function confirm(
-        User $jime,
+        User $reviewer,
         string $paymentId,
         bool $amountMatches,
         bool $destinationOk,
         ?Carbon $receivedAt,
     ): void {
-        DB::transaction(function () use ($jime, $paymentId, $amountMatches, $destinationOk, $receivedAt) {
-            [$order, $payment] = $this->lockForReview($paymentId);
+        DB::transaction(function () use ($reviewer, $paymentId, $amountMatches, $destinationOk, $receivedAt) {
+            [$order, $payment] = $this->lockForReview($reviewer, $paymentId);
 
             if (! $amountMatches || ! $destinationOk) {
                 throw ApiException::invalid('Si el monto o la cuenta no coinciden, rechaza el comprobante.');
             }
 
-            if ($payment->submitted_by === $jime->getKey()) {
+            if ($payment->submitted_by === $reviewer->getKey()) {
                 throw ApiException::conflict('own_record', 'Nadie confirma un comprobante que subió.');
             }
 
@@ -95,31 +97,31 @@ class Payments
                 'status' => PaymentStatus::Confirmed,
                 'amount_matches' => true,
                 'destination_ok' => true,
-                'reviewed_by' => $jime->getKey(),
+                'reviewed_by' => $reviewer->getKey(),
                 'reviewed_at' => now(),
                 'received_at' => $received,
             ])->save();
 
             $from = $order->status;
             $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-            $order->recordStatus($from, $jime);
+            $order->recordStatus($from, $reviewer);
 
             Commissions::earn($order->getKey(), $received);
         });
     }
 
-    public function reject(User $jime, string $paymentId, string $reason): void
+    public function reject(User $reviewer, string $paymentId, string $reason): void
     {
-        DB::transaction(function () use ($jime, $paymentId, $reason) {
-            [$order, $payment] = $this->lockForReview($paymentId);
-            if ($payment->submitted_by === $jime->getKey()) {
-                throw ApiException::conflict('own_record', 'Otra cuenta de Control debe revisar el comprobante que subiste.');
+        DB::transaction(function () use ($reviewer, $paymentId, $reason) {
+            [$order, $payment] = $this->lockForReview($reviewer, $paymentId);
+            if ($payment->submitted_by === $reviewer->getKey()) {
+                throw ApiException::conflict('own_record', 'Nadie revisa un comprobante que subió.');
             }
 
             $payment->forceFill([
                 'status' => PaymentStatus::Rejected,
                 'reject_reason' => $reason,
-                'reviewed_by' => $jime->getKey(),
+                'reviewed_by' => $reviewer->getKey(),
                 'reviewed_at' => now(),
             ])->save();
 
@@ -132,7 +134,7 @@ class Payments
                     ? ['expires_at' => now()->addHours(app(StoreSettings::class)->reservationHours())]
                     : []),
             ]);
-            $order->recordStatus($from, $jime, $reason);
+            $order->recordStatus($from, $reviewer, $reason);
         });
     }
 
@@ -142,11 +144,12 @@ class Payments
      *
      * @return array{Order, Payment}
      */
-    private function lockForReview(string $paymentId): array
+    private function lockForReview(User $reviewer, string $paymentId): array
     {
         $orderId = Payment::query()->whereKey($paymentId)->value('order_id') ?? throw self::missing();
         $order = Order::query()->lockForUpdate()->findOrFail($orderId);
         $payment = Payment::query()->lockForUpdate()->findOrFail($paymentId);
+        self::authorize($reviewer, $order, $payment);
 
         if ($payment->method === PaymentMethod::Cash) {
             throw ApiException::conflict('invalid_status', 'El efectivo se confirma al validar la caja del día.');
@@ -157,6 +160,15 @@ class Payments
         }
 
         return [$order, $payment];
+    }
+
+    private static function authorize(User $reviewer, Order $order, Payment $payment): void
+    {
+        $internalQr = $order->origin !== 'web' && $payment->method === PaymentMethod::Qr;
+        $role = $internalQr ? UserRole::Management : UserRole::Control;
+        if ($reviewer->role !== $role) {
+            throw ApiException::forbidden('Tu cuenta no puede revisar este comprobante.');
+        }
     }
 
     /** En otro pago vigente, de cualquier forma de pago. */

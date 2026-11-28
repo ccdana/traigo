@@ -11,6 +11,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Store\StoreSettings;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -29,6 +30,9 @@ class CreateSale
     /** @param  array<string, mixed>  $sale  ya validada */
     public function create(User $seller, array $sale, string $clientUuid): Order
     {
+        if (! $seller->role->canSell()) {
+            throw ApiException::forbidden('Tu cuenta no puede registrar ventas.');
+        }
         $promisedAt = Carbon::parse($sale['delivery']['promised_at'])->timezone(config('app.timezone'));
 
         return DB::transaction(function () use ($seller, $sale, $clientUuid, $promisedAt): Order {
@@ -48,8 +52,15 @@ class CreateSale
                 throw ApiException::invalid('La hora de entrega ya pasó.', 'promised_in_past');
             }
 
+            if ($sale['payment_method'] === PaymentMethod::Qr->value
+                && app(StoreSettings::class)->paymentQrUrl() === null) {
+                throw ApiException::invalid('El QR de Traigo no está disponible. Puedes cobrar en efectivo.', 'payment_qr_unavailable');
+            }
+
             $lines = $this->priceLines($sale['lines']);
-            $total = $lines->sum('total_cents');
+            $subtotal = $lines->sum('total_cents');
+            $shipping = Money::toCents($sale['delivery']['cost'] ?? '0');
+            $total = $subtotal + $shipping;
 
             if ($total !== Money::toCents($sale['expected_total'])) {
                 throw ApiException::conflict(
@@ -61,7 +72,7 @@ class CreateSale
 
             $this->ensureAvailable($lines);
 
-            return $this->store($seller, $sale, $clientUuid, $promisedAt, $lines, $total);
+            return $this->store($seller, $sale, $clientUuid, $promisedAt, $lines, $subtotal, $shipping);
         });
     }
 
@@ -127,13 +138,15 @@ class CreateSale
         string $clientUuid,
         Carbon $promisedAt,
         Collection $lines,
-        int $total,
+        int $subtotal,
+        int $shipping,
     ): Order {
         $method = PaymentMethod::from($sale['payment_method']);
         // El efectivo ya se recibió: nace «Pagado» para que almacén lo
         // entregue. Jime lo confirma al validar la caja del día.
         $cash = $method === PaymentMethod::Cash;
         $delivery = $sale['delivery'];
+        $total = $subtotal + $shipping;
 
         $order = Order::create([
             'origin' => $sale['origin'],
@@ -143,8 +156,9 @@ class CreateSale
             'customer_name' => Str::squish($sale['customer']['name']),
             'customer_phone' => $sale['customer']['phone'] ?? null,
             'delivery_type' => $delivery['type'],
-            'shipping_address' => $delivery['type'] === 'delivery' ? trim($delivery['address']) : null,
-            'subtotal_bs' => Money::format($total),
+            'shipping_address' => $delivery['address'] ?? null,
+            'shipping_bs' => Money::format($shipping),
+            'subtotal_bs' => Money::format($subtotal),
             'total_bs' => Money::format($total),
             'promised_dispatch_at' => $promisedAt,
             'paid_at' => $cash ? now() : null,

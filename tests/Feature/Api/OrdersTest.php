@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\Order;
 use App\Services\Control\Commissions;
+use App\Services\Store\StoreSettings;
 use Database\Seeders\LocalStockSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -33,12 +34,14 @@ class OrdersTest extends SalesTestCase
             ->assertJsonPath('data.items_label', 'Tomatodos de Messi × 2')
             ->assertJsonPath('data.total', '174.00')
             ->assertJsonPath('data.payment_method', 'qr')
-            ->assertJsonPath('data.origin', 'whatsapp')
+            ->assertJsonPath('data.origin', 'traigo_contact')
+            ->assertJsonPath('data.payment_qr_url', 'https://store.example/qr.png')
             ->assertJsonPath('data.customer_phone', '71234567')
             ->assertJsonPath('data.delivery', [
                 'type' => 'pickup',
                 'address' => null,
                 'promised_at' => now()->addHours(3)->toIso8601String(),
+                'cost' => '0.00',
             ])
             ->assertJsonPath('data.lines.0', [
                 'product_id' => $this->product('8107')->getKey(),
@@ -175,10 +178,10 @@ class OrdersTest extends SalesTestCase
     }
 
     #[Test]
-    public function todo_el_equipo_vende_y_solo_ve_sus_pedidos_y_comisiones(): void
+    public function el_equipo_operativo_vende_y_solo_ve_sus_pedidos_y_comisiones(): void
     {
         DB::table('products')->where('item_code', '8107')->update(['commission_pct' => 5]);
-        foreach (['ISA-03', 'AIL-02', 'SIS-06', 'JIM-01', 'DIR-08'] as $code) {
+        foreach (['ISA-03', 'AIL-02', 'SIS-06', 'SIS-07'] as $code) {
             $order = $this->sell($this->sale(), $code)->assertCreated()->json('data.id');
             $this->api($code)->getJson('/api/v1/orders')->assertOk()->assertJsonCount(1, 'data')
                 ->assertJsonPath('data.0.id', $order);
@@ -188,8 +191,57 @@ class OrdersTest extends SalesTestCase
             $this->api($code)->getJson('/api/v1/me/commissions')->assertOk()->assertJsonPath('data.amount', '8.70');
         }
         $this->api('ALI-04')->getJson('/api/v1/me/commissions')->assertOk()->assertJsonPath('data.amount', '0.00');
+        foreach (['JIM-01', 'DIR-08'] as $code) {
+            $this->sell($this->sale(), $code)->assertForbidden();
+            $this->api($code)->getJson('/api/v1/orders')->assertOk()->assertJsonCount(0, 'data');
+            $this->api($code)->getJson('/api/v1/me/commissions')->assertOk()->assertJsonPath('data.amount', '0.00');
+        }
 
         $this->sell($this->sale(), 'KIM-05')->assertCreated();
+    }
+
+    #[Test]
+    public function el_qr_oficial_se_consulta_antes_de_la_venta_y_es_obligatorio_para_cobrar_por_qr(): void
+    {
+        $path = '/api/v1/orders/payment-options';
+        $this->api('ALI-04')->getJson($path)->assertOk()
+            ->assertJsonPath('data.payment_qr_url', 'https://store.example/qr.png');
+        DB::table('settings')->where('key', 'payment_qr_url')->update(['value' => 'null']);
+        $this->app->forgetInstance(StoreSettings::class);
+
+        $this->api('ALI-04')->getJson($path)->assertOk()->assertJsonPath('data.payment_qr_url', null);
+        $this->sell($this->sale())->assertUnprocessable()->assertJsonPath('code', 'payment_qr_unavailable');
+        $this->sell($this->sale(with: ['payment_method' => 'transfer']))->assertJsonValidationErrors('payment_method');
+        $this->assertDatabaseCount('orders', 0);
+        $this->sell($this->sale(with: ['payment_method' => 'cash']))->assertCreated()
+            ->assertJsonPath('data.payment_qr_url', null);
+    }
+
+    #[Test]
+    public function el_costo_de_entrega_se_cobra_sin_sumarse_a_la_comision(): void
+    {
+        $this->product('8107')->forceFill(['commission_pct' => 5])->save();
+        foreach (['delivery', 'intercity', 'agreed_point'] as $type) {
+            $options = ['origin' => 'social_media', 'delivery' => [
+                'type' => $type, 'address' => 'Lugar acordado',
+            ]];
+            $this->sell($this->sale(with: $options))->assertJsonValidationErrors('delivery.cost');
+            $options['delivery']['cost'] = '-1.00';
+            $this->sell($this->sale(with: $options))->assertJsonValidationErrors('delivery.cost');
+            $options['delivery']['cost'] = '15.00';
+            $this->sell($this->sale(total: '189.00', with: $options))->assertCreated()
+                ->assertJsonPath('data.origin', 'social_media')
+                ->assertJsonPath('data.delivery.type', $type)
+                ->assertJsonPath('data.delivery.cost', '15.00')
+                ->assertJsonPath('data.total', '189.00')
+                ->assertJsonPath('data.commission.amount', '8.70');
+        }
+        foreach (['in_store', 'pickup'] as $type) {
+            $this->sell($this->sale(with: ['origin' => 'referral', 'delivery' => [
+                'type' => $type, 'address' => 'No se usa', 'cost' => '3.00',
+            ]]))->assertCreated()->assertJsonPath('data.delivery.cost', '0.00')
+                ->assertJsonPath('data.delivery.address', null);
+        }
     }
 
     #[Test]

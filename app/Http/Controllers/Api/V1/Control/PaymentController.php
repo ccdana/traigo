@@ -11,9 +11,9 @@ use Illuminate\Support\Carbon;
 /** Conciliación de comprobantes. */
 class PaymentController extends Controller
 {
-    public function show(string $payment): JsonResponse
+    public function show(Request $request, string $payment): JsonResponse
     {
-        return $this->respond($payment);
+        return $this->respond($request, $payment);
     }
 
     public function confirm(Request $request, string $payment, Payments $payments): JsonResponse
@@ -35,7 +35,7 @@ class PaymentController extends Controller
                 : null,
         );
 
-        return $this->respond($payment);
+        return $this->respond($request, $payment);
     }
 
     public function reject(Request $request, string $payment, Payments $payments): JsonResponse
@@ -47,11 +47,12 @@ class PaymentController extends Controller
 
         $payments->reject($request->user(), $payment, $data['reason']);
 
-        return $this->respond($payment);
+        return $this->respond($request, $payment);
     }
 
-    private function respond(string $payment): JsonResponse
+    private function respond(Request $request, string $payment): JsonResponse
     {
-        return response()->json(['data' => Payments::view($payment)]);
+        return response()->json(['data' => Payments::view($request->user(), $payment)])
+            ->header('Cache-Control', 'private, no-store');
     }
 }

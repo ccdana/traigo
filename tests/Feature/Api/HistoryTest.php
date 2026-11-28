@@ -43,7 +43,7 @@ class HistoryTest extends ControlTestCase
         $this->act("payments/{$rejected['payment']}/reject", ['reason' => 'Borroso'])->assertOk();
         $this->assertSame([
             ['actor_name' => 'Jimena', 'description' => 'Rechazó el comprobante de '.$this->number($rejected['order']).': Borroso'],
-            ['actor_name' => 'Jimena', 'description' => 'Confirmó el pago '.$this->number($proof['order']).' (Bs 174)'],
+            ['actor_name' => 'Miguel', 'description' => 'Confirmó el pago '.$this->number($proof['order']).' (Bs 174)'],
         ], array_slice($this->history(), 0, 2));
 
         $closing = $this->sendCash('2026-12-03');

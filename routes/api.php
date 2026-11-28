@@ -32,6 +32,7 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
     Route::get('me/attendance', [AttendanceController::class, 'index']);
+    Route::get('me/attendance/history', [AttendanceController::class, 'history']);
     Route::put('attendance/site', [AttendanceController::class, 'configure'])->middleware('role:control,management');
     Route::post('me/attendance', [AttendanceController::class, 'store'])->withoutMiddleware('idempotent');
 
@@ -82,10 +83,15 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
             Route::get('audit', [Control\HistoryController::class, 'audit']);
             Route::get('reports/{type}', [Control\HistoryController::class, 'report'])
                 ->whereIn('type', ['week', 'cash', 'commissions']);
+            Route::get('pending', [Control\DashboardController::class, 'pending']);
+            Route::controller(Control\PaymentController::class)->prefix('payments/{payment}')->group(function () {
+                Route::get('', 'show')->whereUuid('payment');
+                Route::post('confirm', 'confirm')->whereUuid('payment');
+                Route::post('reject', 'reject')->whereUuid('payment');
+            });
         });
 
         Route::middleware('role:control')->group(function () {
-            Route::get('pending', [Control\DashboardController::class, 'pending']);
             Route::post('products/{product}/price-changes', [Control\ProductController::class, 'propose'])
                 ->whereUuid('product');
             Route::get('system-status', [Control\HistoryController::class, 'status']);
@@ -94,12 +100,6 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
                 Route::get('', 'index');
                 Route::post('{member}/pin', 'resetPin')->whereUuid('member');
                 Route::post('{member}/revoke-sessions', 'revoke')->whereUuid('member');
-            });
-
-            Route::controller(Control\PaymentController::class)->prefix('payments/{payment}')->group(function () {
-                Route::get('', 'show')->whereUuid('payment');
-                Route::post('confirm', 'confirm')->whereUuid('payment');
-                Route::post('reject', 'reject')->whereUuid('payment');
             });
 
             Route::controller(Control\KpiController::class)->group(function () {
@@ -154,10 +154,11 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
             Route::post('{type}/{id}/return', 'sendBack')->where($where);
         });
 
-    // Todas las cuentas del equipo venden y acceden a sus propios pedidos.
+    // El equipo consulta sus propios pedidos. Control y Dirección supervisan.
     Route::controller(OrderController::class)->group(function () {
         Route::get('orders', 'index');
         Route::get('me/commissions', 'commissions');
+        Route::get('orders/payment-options', 'paymentOptions');
         Route::post('orders', 'store');
         Route::get('orders/{order}', 'show')->whereUuid('order');
         Route::post('orders/{order}/cancel', 'cancel')->whereUuid('order');

@@ -121,9 +121,14 @@ Con `MAIL_MAILER=log`, los códigos de registro de clientes y los del segundo
 paso de la app se leen en `storage/logs/laravel.log`. Para que lleguen a la
 bandeja de correo, configura un transportador real en `MAIL_*`.
 
-La caja diaria empieza el **1 de diciembre de 2026** (primer día de la
-campaña). Antes, «Caja» muestra lo cobrado hoy, pero al enviarla responde «Ese
-día no tiene caja.».
+La caja diaria se habilita al registrar el primer movimiento de cobro. Desde
+ese día, Isaí puede cerrar hoy o una fecha pendiente, incluso en cero. Los
+cobros de días anteriores que sigan sin conciliar se asignan al primer cierre
+posterior que se envíe.
+
+La app usa el QR que Miguel configura en el panel web. Miguel verifica los
+comprobantes QR de las ventas internas. Jimena revisa los comprobantes de la
+tienda y valida los cierres de caja.
 
 ## Antes de producción
 

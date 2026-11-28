@@ -10,6 +10,7 @@ use App\Services\Sales\CancelSale;
 use App\Services\Sales\CreateSale;
 use App\Services\Sales\OwnOrders;
 use App\Services\Sales\SubmitProof;
+use App\Services\Store\StoreSettings;
 use App\Services\Team\TeamHome;
 use App\Support\ClientKey;
 use App\Support\Responses;
@@ -51,6 +52,15 @@ class OrderController extends Controller
     public function commissions(Request $request): JsonResponse
     {
         return response()->json(['data' => TeamHome::monthCommission($request->user())])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function paymentOptions(Request $request, StoreSettings $settings): JsonResponse
+    {
+        abort_unless($request->user()->role->canSell(), 403);
+        $qr = $settings->paymentQrUrl();
+
+        return response()->json(['data' => ['payment_qr_url' => $qr === null ? null : url($qr)]])
             ->header('Cache-Control', 'private, no-store');
     }
 

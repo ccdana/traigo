@@ -5,6 +5,12 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
+    /** Valores añadidos posteriormente a tipos que sobreviven a migrate:fresh. */
+    private const LATER_VALUES = [
+        'order_origin' => ['referral', 'social_media', 'traigo_contact'],
+        'delivery_type' => ['in_store', 'intercity', 'agreed_point'],
+    ];
+
     /**
      * Tipos ENUM de PostgreSQL. Sus valores son los mismos que viajan en la API
      * (ver el contrato de la API de la app).
@@ -65,7 +71,9 @@ return new class extends Migration
                 SQL, [$type]);
 
             if ($existing !== null) {
-                if ($existing->kind !== 'e' || json_decode($existing->labels, true, flags: JSON_THROW_ON_ERROR) !== $values) {
+                $labels = json_decode($existing->labels, true, flags: JSON_THROW_ON_ERROR);
+                $expanded = [...$values, ...(self::LATER_VALUES[$type] ?? [])];
+                if ($existing->kind !== 'e' || ($labels !== $values && $labels !== $expanded)) {
                     throw new RuntimeException("El tipo PostgreSQL {$type} ya existe con una definición distinta. Revise el esquema antes de migrar.");
                 }
 

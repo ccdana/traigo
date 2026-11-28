@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Models\BonusWeek;
 use Database\Seeders\CampaignSeeder;
-use Database\Seeders\SettingsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -23,7 +22,7 @@ abstract class CampaignTestCase extends SalesTestCase
     {
         parent::setUp();
 
-        $this->seed([CampaignSeeder::class, SettingsSeeder::class]);
+        $this->seed(CampaignSeeder::class);
         $this->travelTo('2026-12-03 12:00:00');
 
         $this->disk = storage_path('framework/testing/archivos-'.Str::random(8));

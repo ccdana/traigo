@@ -18,7 +18,7 @@ final class AttendanceTest extends ApiTestCase
     }
 
     #[Test]
-    public function registra_entrada_y_salida_diarias_sin_turnos_ni_duplicados(): void
+    public function registra_pares_ilimitados_sin_turnos_y_sin_duplicar_reintentos(): void
     {
         $this->as($this->tokenFor('ALI-04'));
         $this->getJson('/api/v1/me/attendance')->assertOk()
@@ -29,13 +29,44 @@ final class AttendanceTest extends ApiTestCase
             ->assertOk()->assertJsonPath('data.accepted', true)->json('data.marked_at');
         $this->travel(1)->minutes();
         $this->mark(key: $key)->assertOk()->assertJsonPath('data.marked_at', $first);
-        $this->mark()->assertOk()->assertJsonPath('data.marked_at', $first);
+        $this->mark()->assertOk()->assertJsonPath('data.reason', 'exit_required');
         $this->mark(['kind' => 'exit'], key: $key)->assertConflict()->assertJsonPath('code', 'idempotency_conflict');
         $this->mark(['kind' => 'exit'])->assertOk()->assertJsonPath('data.accepted', true);
         $this->getJson('/api/v1/me/attendance')->assertOk()
-            ->assertJsonPath('data.entry_at', $first)->assertJsonPath('data.exit_at', now()->toIso8601String());
-        $this->assertDatabaseCount('attendance_marks', 2);
+            ->assertJsonPath('data.entry_at', $first)->assertJsonPath('data.exit_at', now()->toIso8601String())
+            ->assertJsonPath('data.next_kind', 'entry');
+        $this->mark()->assertOk()->assertJsonPath('data.accepted', true);
+        $this->mark(['kind' => 'exit'])->assertOk()->assertJsonPath('data.accepted', true);
+        $this->assertDatabaseCount('attendance_marks', 4);
         $this->assertDatabaseCount('attendance_assignments', 0);
+    }
+
+    #[Test]
+    public function conserva_la_entrada_activa_al_cambiar_de_dia_y_muestra_historial_personal(): void
+    {
+        $this->as($this->tokenFor('ALI-04'));
+        $this->travelTo('2026-12-02 23:58:00');
+        $first = $this->mark(['previous_mark_id' => null])->assertOk()
+            ->assertJsonPath('data.accepted', true)->json('data.marked_at');
+        $this->travelTo('2026-12-03 00:05:00');
+        $status = $this->getJson('/api/v1/me/attendance')->assertOk()
+            ->assertJsonPath('data.next_kind', 'exit')
+            ->assertJsonPath('data.entry_at', null)
+            ->assertJsonPath('data.active_entry_at', $first);
+
+        $this->mark(['kind' => 'exit', 'previous_mark_id' => null])->assertConflict()
+            ->assertJsonPath('code', 'mark_state_changed');
+        $this->mark(['kind' => 'exit', 'previous_mark_id' => $status->json('data.last_mark_id')])
+            ->assertOk()->assertJsonPath('data.accepted', true);
+        $this->getJson('/api/v1/me/attendance/history')->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.date', '2026-12-03')
+            ->assertJsonPath('data.0.kind', 'exit')
+            ->assertJsonPath('data.1.date', '2026-12-02')
+            ->assertJsonPath('data.1.kind', 'entry');
+
+        $this->as($this->tokenFor('ISA-03'))->getJson('/api/v1/me/attendance/history')
+            ->assertOk()->assertJsonPath('data', []);
     }
 
     #[Test]

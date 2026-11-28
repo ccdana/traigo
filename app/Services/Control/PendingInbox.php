@@ -20,10 +20,10 @@ final class PendingInbox
     public const TYPES = ['payment', 'evidence', 'cash_closing', 'deliverable'];
 
     /** @return list<array<string, mixed>> */
-    public static function items(?string $type = null): array
+    public static function items(?string $type = null, bool $internalQr = false): array
     {
         return collect($type === null ? self::TYPES : [$type])
-            ->flatMap(fn (string $type) => self::of($type))
+            ->flatMap(fn (string $type) => $type === 'payment' ? self::payments($internalQr) : self::of($type))
             ->sortBy(fn (array $item) => [strtotime($item['created_at']), $item['id']])
             ->map(fn (array $item) => [...$item, 'created_at' => Dates::toApi($item['created_at'])])
             ->values()
@@ -53,13 +53,17 @@ final class PendingInbox
     }
 
     /** Comprobantes sin revisar. El efectivo se confirma con la caja. */
-    private static function payments(): Collection
+    private static function payments(bool $internalQr = false): Collection
     {
         return DB::table('payments as p')
             ->join('orders as o', 'o.id_order', '=', 'p.order_id')
             ->leftJoin('users as s', 's.id_user', '=', 'o.seller_id')
             ->where('p.status', 'submitted')
             ->where('p.method', '<>', PaymentMethod::Cash->value)
+            ->when($internalQr,
+                fn ($query) => $query->where('o.origin', '<>', 'web')->where('p.method', 'qr'),
+                fn ($query) => $query->where(fn ($scope) => $scope->where('o.origin', 'web')->orWhere('p.method', '<>', 'qr')),
+            )
             ->where('o.status', 'payment_review')
             ->get(['p.id_payment', 'p.method', 'p.amount_bs', 'p.submitted_at', 'o.customer_name', 's.name as seller'])
             ->map(fn (object $row) => [
