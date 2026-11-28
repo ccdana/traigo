@@ -2,11 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\PaymentMethod;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Services\Store\StoreSettings;
 use App\Support\Dates;
 use App\Support\FileLinks;
 use App\Support\Money;
@@ -46,10 +48,16 @@ final class SaleOrder
             ...self::summary($order),
             'origin' => $order->origin,
             'customer_phone' => $order->customer_phone,
+            'payment_qr_url' => $order->origin !== 'web' && $order->status === OrderStatus::PendingPayment
+                && $payment?->method === PaymentMethod::Qr
+                && ($qr = app(StoreSettings::class)->paymentQrUrl()) !== null
+                    ? url($qr)
+                    : null,
             'delivery' => [
                 'type' => $order->delivery_type,
                 'address' => $order->shipping_address,
                 'promised_at' => Dates::toApi($order->promised_dispatch_at),
+                'cost' => Money::fromDatabase($order->shipping_bs ?? '0'),
             ],
             'lines' => $order->items->map(fn (OrderItem $item) => [
                 'product_id' => $item->product_id,

@@ -100,10 +100,11 @@ class CashTest extends CampaignTestCase
             ->assertJsonPath('data.closing_id', null)
             ->assertJsonPath('data.business_date', '2026-12-03')
             ->assertJsonPath('data.status', 'open')
-            ->assertJsonPath('data.collected', '348.00')
-            ->assertJsonPath('data.paid_orders', 2)
-            ->assertJsonPath('data.pending_orders', 2)
-            ->assertJsonPath('data.pending.0', [
+            ->assertJsonPath('data.collected', '174.00')
+            ->assertJsonPath('data.paid_orders', 1)
+            ->assertJsonPath('data.pending_orders', 3)
+            ->assertJsonPath('data.pending.0.detail', 'comprobante en revisión')
+            ->assertJsonPath('data.pending.1', [
                 'order_id' => $pending['id'],
                 'number' => $pending['number'],
                 'customer_name' => 'Mariela Quispe',
@@ -112,17 +113,14 @@ class CashTest extends CampaignTestCase
                 'seller_name' => 'Kim',
                 'detail' => 'sin comprobante',
             ])
-            ->assertJsonPath('data.pending.1.detail', 'comprobante rechazado')
-            ->assertJsonPath('data.pending_days', [
-                ['date' => '2026-12-01', 'status' => 'open'],
-                ['date' => '2026-12-02', 'status' => 'open'],
-            ])
+            ->assertJsonPath('data.pending.2.detail', 'comprobante rechazado')
+            ->assertJsonPath('data.pending_days', [])
             ->assertJsonPath('data.closed_by_name', null)
             ->assertJsonPath('data.sent_at', null);
 
         // Siempre QR, transferencia y efectivo; la tarjeta solo si la hubo.
         $this->assertSame(
-            ['qr' => [1, '174.00'], 'transfer' => [0, '0.00'], 'cash' => [1, '174.00']],
+            ['qr' => [0, '0.00'], 'transfer' => [0, '0.00'], 'cash' => [1, '174.00']],
             $this->expected($response),
         );
         $this->assertNull($response->json('data.lines.0.counted'));
@@ -151,7 +149,7 @@ class CashTest extends CampaignTestCase
             ->assertJsonPath('data.lines.2', [
                 'method' => 'cash', 'orders_count' => 1, 'expected' => '174.00', 'counted' => '124.00', 'note' => null,
             ])
-            ->assertJsonPath('data.pending_days.1.date', '2026-12-02');
+            ->assertJsonPath('data.pending_days', []);
 
         $closing = DB::table('cash_closings')->where('business_date', '2026-12-03')->value('id_cash_closing');
         $this->assertSame($closing, $this->linkedTo($order));
@@ -162,7 +160,7 @@ class CashTest extends CampaignTestCase
             ->assertConflict()
             ->assertJsonPath('code', 'closing_already_sent');
         $this->api('ISA-03')->getJson('/api/v1/home')->assertJsonPath('data.cash_today', [
-            'collected' => '174.00', 'paid_orders' => 1, 'pending_orders' => 0, 'status' => 'sent', 'pending_days' => 2,
+            'collected' => '174.00', 'paid_orders' => 1, 'pending_orders' => 0, 'status' => 'sent', 'pending_days' => 0,
         ]);
     }
 
@@ -170,6 +168,10 @@ class CashTest extends CampaignTestCase
     public function un_reintento_del_envio_no_se_repite(): void
     {
         $key = (string) Str::uuid();
+        $this->travelTo('2026-12-02 12:00:00');
+        $this->cashSale();
+        $this->closeBalanced('2026-12-02');
+        $this->travelTo('2026-12-03 12:00:00');
         $zero = ['qr' => '0', 'transfer' => '0', 'cash' => '0'];
 
         $this->close('2026-12-03', $zero, key: $key)->assertOk();
@@ -177,7 +179,7 @@ class CashTest extends CampaignTestCase
         Cache::flush();
         $this->close('2026-12-03', $zero, key: $key)->assertConflict();
 
-        $this->assertSame(1, DB::table('cash_closings')->count());
+        $this->assertSame(1, DB::table('cash_closings')->where('business_date', '2026-12-03')->count());
     }
 
     #[Test]
@@ -194,7 +196,7 @@ class CashTest extends CampaignTestCase
 
         // Un día anterior que falta cerrar no se lo lleva.
         $this->travelTo('2026-12-04 10:00:00');
-        $this->day('2026-12-02')->assertJsonPath('data.collected', '0.00');
+        $this->day('2026-12-02')->assertNotFound();
         $this->cash()->assertJsonPath('data.collected', '174.00')->assertJsonPath('data.paid_orders', 1);
 
         $this->closeBalanced('2026-12-04');
@@ -210,6 +212,7 @@ class CashTest extends CampaignTestCase
     public function el_cobro_atrasado_se_lo_lleva_el_primero_que_se_envie(): void
     {
         $this->travelTo('2026-12-02 12:00:00');
+        $this->cashSale();
         $this->closeBalanced('2026-12-02');
         $this->travelTo('2026-12-02 20:00:00');
         $late = $this->cashSale();
@@ -225,18 +228,20 @@ class CashTest extends CampaignTestCase
     }
 
     #[Test]
-    public function lo_cobrado_antes_de_la_campaña_entra_en_el_primer_dia(): void
+    public function un_cobro_anterior_a_la_campaña_entra_al_primer_cierre_disponible(): void
     {
         $this->travelTo('2026-11-30 17:00:00');
         $order = $this->cashSale();
 
         $this->cash()->assertJsonPath('data.collected', '174.00')->assertJsonPath('data.pending_days', []);
-        $this->close('2026-11-30', ['qr' => '0', 'transfer' => '0', 'cash' => '174'])->assertNotFound();
+        $this->day('2026-11-30')->assertOk()->assertJsonPath('data.is_available', true);
 
         $this->travelTo('2026-12-01 18:00:00');
         $this->cash()->assertJsonPath('data.collected', '174.00');
         $this->closeBalanced('2026-12-01');
         $this->assertNotNull($this->linkedTo($order));
+        $this->day('2026-11-30')->assertJsonPath('data.collected', '0.00');
+        $this->closeBalanced('2026-11-30');
     }
 
     #[Test]
@@ -283,6 +288,7 @@ class CashTest extends CampaignTestCase
         DB::table('payments')->where('order_id', $order)->update(['received_at' => '2026-12-02 23:30:00']);
 
         $this->day('2026-12-02')->assertJsonPath('data.collected', '174.00');
+        $this->closeBalanced('2026-12-02');
         $this->cash()->assertJsonPath('data.collected', '0.00');
     }
 
@@ -304,8 +310,16 @@ class CashTest extends CampaignTestCase
     }
 
     #[Test]
-    public function solo_los_dias_de_la_campaña_hasta_hoy_tienen_caja(): void
+    public function solo_los_dias_desde_el_primer_movimiento_hasta_hoy_tienen_caja(): void
     {
+        $this->qrWithProof();
+        $this->cash()->assertJsonPath('data.is_available', false)
+            ->assertJsonPath('data.pending_orders', 1)
+            ->assertJsonPath('data.pending_days', []);
+        $this->day('2026-12-01')->assertNotFound();
+        $this->travelTo('2026-12-01 12:00:00');
+        $this->cashSale();
+        $this->travelTo('2026-12-03 12:00:00');
         $this->day('2026-12-01')
             ->assertOk()
             ->assertJsonPath('data.business_date', '2026-12-01')

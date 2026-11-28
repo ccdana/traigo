@@ -59,13 +59,16 @@ abstract class ControlTestCase extends CampaignTestCase
     }
 
     /**
-     * Una venta con su comprobante esperando a Jime.
+     * Una venta interna con su comprobante. Las transferencias representan ventas históricas.
      *
      * @return array{order: string, payment: string}
      */
     protected function proofSale(string $method = 'qr', ?string $reference = null, string $seller = 'ALI-04'): array
     {
-        $order = $this->sell($this->sale(with: ['payment_method' => $method]), $seller)->assertCreated()->json('data.id');
+        $order = $this->sell($this->sale(), $seller)->assertCreated()->json('data.id');
+        if ($method !== 'qr') {
+            DB::table('payments')->where('order_id', $order)->update(['method' => $method]);
+        }
         $this->api($seller)->post("/api/v1/orders/{$order}/payment-proof", array_filter([
             'file' => UploadedFile::fake()->image('comprobante.jpg'),
             'reference' => $reference,
@@ -81,7 +84,9 @@ abstract class ControlTestCase extends CampaignTestCase
 
     protected function confirm(string $paymentId): void
     {
-        $this->act("payments/{$paymentId}/confirm", ['amount_matches' => true, 'destination_ok' => true])->assertOk();
+        $method = DB::table('payments')->where('id_payment', $paymentId)->value('method');
+        $this->act("payments/{$paymentId}/confirm", ['amount_matches' => true, 'destination_ok' => true],
+            $method === 'qr' ? 'DIR-08' : 'JIM-01')->assertOk();
     }
 
     /** Isaí envía la caja de ese día tal como dicen los pedidos. */

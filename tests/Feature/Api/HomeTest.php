@@ -94,15 +94,14 @@ class HomeTest extends CampaignTestCase
 
         $this->api('ISA-03')->getJson('/api/v1/home')
             ->assertOk()
-            ->assertJsonPath('data.month_commission', null)
+            ->assertJsonPath('data.month_commission.amount', '0.00')
             ->assertJsonPath('data.today_sales', [])
             ->assertJsonPath('data.cash_today', [
                 'collected' => '174.00',
                 'paid_orders' => 1,
                 'pending_orders' => 1,
                 'status' => 'open',
-                // El 1 y el 2 de diciembre.
-                'pending_days' => 2,
+                'pending_days' => 0,
             ]);
 
         DB::table('cash_closings')->insert([

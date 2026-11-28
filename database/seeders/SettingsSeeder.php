@@ -11,11 +11,11 @@ class SettingsSeeder extends Seeder
      * Lo que ya está decidido y lo que falta (null = por definir).
      * is_public: la tienda web puede leerlo sin sesión.
      */
-    public function run(): void
+    public function run(?string $paymentQrUrl = null): void
     {
         $settings = [
             ['order_reservation_hours', 2, 'Horas que se reserva un pedido web mientras se paga', true],
-            ['payment_qr_url', null, 'Imagen del QR de pago de Traigo', true],
+            ['payment_qr_url', $paymentQrUrl, 'Imagen del QR de pago de Traigo', true],
             ['store_whatsapp', null, 'WhatsApp de la tienda', true],
             ['store_tiktok', '@i_traigo', 'Usuario de TikTok', true],
             ['pickup_address', null, 'Dirección del punto de recojo', true],

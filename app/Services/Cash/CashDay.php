@@ -5,7 +5,6 @@ namespace App\Services\Cash;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\ApiException;
-use App\Models\BonusWeek;
 use App\Models\Order;
 use App\Support\Dates;
 use App\Support\Money;
@@ -15,23 +14,26 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * La caja de un día, de todo el equipo. Desde el primer día de la campaña cada
+ * La caja de un día, de todo el equipo. Desde el primer movimiento cada
  * día se cierra, aunque no haya cobros.
  *
  * Cada cobro queda en un solo cierre: el de su día (cuándo llegó el dinero) o,
- * si llegó después de que ese día se envió, el siguiente que se envíe de un día
- * posterior. Lo cobrado antes de la campaña entra en el primer día.
+ * si sigue pendiente, el primer cierre posterior que se envíe.
  */
 final class CashDay
 {
     /** Enviado o validado: ya no cambia. */
     public const SENT = ['sent', 'validated'];
 
-    public static function firstDay(): ?string
+    private static function firstDay(): ?string
     {
-        $first = BonusWeek::query()->min('starts_on');
-
-        return $first === null ? null : Carbon::parse($first)->toDateString();
+        return DB::selectOne("
+            select least(
+                (select (min(coalesce(received_at, submitted_at)) at time zone 'America/La_Paz')::date
+                    from payments where received_at is not null or method = 'cash'),
+                (select min(business_date) from cash_closings)
+            ) as first_day
+        ")->first_day;
     }
 
     public static function requireCashDay(string $date): void
@@ -58,11 +60,13 @@ final class CashDay
         $lines = self::lines($date, $closing);
         $pending = self::pending($date);
         $sent = $closing?->sent_at !== null;
+        $first = self::firstDay();
 
         return [
             'closing_id' => $closing?->id_cash_closing,
             'business_date' => $date,
             'status' => $closing->status ?? 'open',
+            'is_available' => $first !== null && $date >= $first,
             'collected' => Money::format(array_sum(array_column($lines, 'expected'))),
             'paid_orders' => array_sum(array_column($lines, 'orders_count')),
             'pending_orders' => count($pending),
@@ -74,7 +78,7 @@ final class CashDay
                 'note' => $line['note'],
             ], $lines),
             'pending' => $pending,
-            ...($withPendingDays ? ['pending_days' => self::pendingDays()] : []),
+            ...($withPendingDays ? ['pending_days' => self::pendingDays($first)] : []),
             'closed_by_name' => $sent ? $closing->closed_by_name : null,
             'sent_at' => Dates::toApi($closing?->sent_at),
             'note' => $closing?->note,
@@ -97,38 +101,24 @@ final class CashDay
     }
 
     /**
-     * Los pagos enviados o confirmados que van en la caja de [date]: los que ya
+     * Los pagos confirmados y el efectivo recibido que van en la caja de [date]: los que ya
      * quedaron en su cierre y los que todavía no están en ninguno y le tocan.
      * Mientras no se confirman, cuentan por cuándo se subieron.
      */
     public static function collections(string $date, ?string $closingId): Builder
     {
         $day = "(coalesce(p.received_at, p.submitted_at) at time zone 'America/La_Paz')::date";
-        $first = self::firstDay();
-        $bindings = [];
-
-        if ($first !== null && $date >= $first) {
-            $day = "greatest({$day}, ?::date)";
-            $bindings = [$first];
-        }
-
         return DB::table('payments as p')
             ->join('orders as o', 'o.id_order', '=', 'p.order_id')
-            ->whereIn('p.status', [PaymentStatus::Submitted->value, PaymentStatus::Confirmed->value])
+            ->where(fn (Builder $query) => $query->where('p.status', PaymentStatus::Confirmed->value)
+                ->orWhere(fn (Builder $cash) => $cash
+                    ->where('p.method', PaymentMethod::Cash->value)
+                    ->where('p.status', PaymentStatus::Submitted->value)))
             ->whereNotIn('o.status', ['cancelled', 'returned', 'expired'])
-            ->where(function (Builder $query) use ($date, $closingId, $day, $bindings) {
-                $query->where(function (Builder $free) use ($date, $day, $bindings) {
-                    $free->whereNull('p.cash_closing_id')->where(function (Builder $mine) use ($date, $day, $bindings) {
-                        $mine->whereRaw("{$day} = ?", [...$bindings, $date])
-                            // De un día que ya se envió: llegó después.
-                            ->orWhere(function (Builder $late) use ($date, $day, $bindings) {
-                                $late->whereRaw("{$day} < ?", [...$bindings, $date])
-                                    ->whereExists(fn (Builder $sent) => $sent->from('cash_closings as s')
-                                        ->whereRaw("s.business_date = {$day}", $bindings)
-                                        ->whereIn('s.status', self::SENT));
-                            });
-                    });
-                });
+            ->where(function (Builder $query) use ($date, $closingId, $day) {
+                $query->where(fn (Builder $free) => $free
+                    ->whereNull('p.cash_closing_id')
+                    ->whereRaw("{$day} <= ?", [$date]));
 
                 if ($closingId !== null) {
                     $query->orWhere('p.cash_closing_id', $closingId);
@@ -214,7 +204,7 @@ final class CashDay
 
         return Order::query()
             ->with(['currentPayment', 'seller'])
-            ->where('status', 'pending_payment')
+            ->whereIn('status', ['pending_payment', 'payment_review'])
             ->where('created_at', '>=', $start)
             ->where('created_at', '<', $start->copy()->addDay())
             ->orderBy('created_at')
@@ -228,23 +218,24 @@ final class CashDay
                 'payment_method' => $order->currentPayment->method->value,
                 'total' => Money::fromDatabase($order->total_bs),
                 'seller_name' => $order->seller?->name,
-                'detail' => $order->currentPayment->status === PaymentStatus::Rejected
-                    ? 'comprobante rechazado'
-                    : 'sin comprobante',
+                'detail' => match ($order->currentPayment->status) {
+                    PaymentStatus::Rejected => 'comprobante rechazado',
+                    PaymentStatus::Submitted => 'comprobante en revisión',
+                    default => 'sin comprobante',
+                },
             ])
             ->values()
             ->all();
     }
 
     /**
-     * Días anteriores de la campaña sin enviar o que Jime observó, del más
+     * Días anteriores desde la apertura sin enviar o que Jime observó, del más
      * antiguo al más nuevo.
      *
      * @return list<array{date: string, status: string}>
      */
-    private static function pendingDays(): array
+    private static function pendingDays(?string $first): array
     {
-        $first = self::firstDay();
         $today = today()->toDateString();
 
         if ($first === null || $first >= $today) {

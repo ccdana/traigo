@@ -121,9 +121,14 @@ Con `MAIL_MAILER=log`, los códigos de registro de clientes y los del segundo
 paso de la app se leen en `storage/logs/laravel.log`. Para que lleguen a la
 bandeja de correo, configura un transportador real en `MAIL_*`.
 
-La caja diaria empieza el **1 de diciembre de 2026** (primer día de la
-campaña). Antes, «Caja» muestra lo cobrado hoy, pero al enviarla responde «Ese
-día no tiene caja.».
+La caja diaria se habilita al registrar el primer movimiento de cobro. Desde
+ese día, Isaí puede cerrar hoy o una fecha pendiente, incluso en cero. Los
+cobros de días anteriores que sigan sin conciliar se asignan al primer cierre
+posterior que se envíe.
+
+La app usa el QR que Miguel configura en el panel web. Miguel verifica los
+comprobantes QR de las ventas internas. Jimena revisa los comprobantes de la
+tienda y valida los cierres de caja.
 
 ## Antes de producción
 
@@ -239,6 +244,25 @@ antes de afectar el inventario de un combo sin composición histórica.
 Cada semana nueva requiere su política y sus integrantes explícitos.
 Antes de publicar una nueva política, crear otro código y sus escalones
 para preservar las condiciones de semanas ya asignadas.
+
+## Asistencia y ventas del equipo
+
+En **Inicio → Asistencia** o **Más → Asistencia** se registra una entrada y
+una salida propias por día, en hora de Bolivia. No hay turnos que asignar.
+El servidor comprueba que la ubicación esté a 50 m o menos de la sede y que
+la imprecisión del GPS no supere 30 m. Conserva el resultado y la hora,
+sin guardar las coordenadas del teléfono.
+
+Jimena y Miguel pueden abrir **Asistencia → Configurar sede**, elegir el
+centro en el mapa o usar su ubicación actual y confirmar con **Guardar sede**.
+La nueva ubicación crea una versión del perímetro. Los clientes de la tienda
+no tienen acceso a estas funciones.
+
+Todas las cuentas del equipo pueden registrar ventas y consultar sus pedidos
+y comisiones. Las validaciones de pagos y las autorizaciones siguen separadas.
+Si un cierre de caja contiene cobros de quien lo revisa, otra cuenta de Control
+debe validarlos. Una liquidación que incluye comisiones propias requiere otra
+cuenta de Dirección.
 
 ## Pruebas
 

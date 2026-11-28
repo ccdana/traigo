@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /** `order_number` y `public_token` los pone la base. */
 #[Fillable([
     'origin', 'status', 'seller_id', 'created_by', 'customer_name', 'customer_phone', 'delivery_type',
-    'shipping_address', 'subtotal_bs', 'total_bs', 'promised_dispatch_at', 'paid_at', 'ready_at',
+    'shipping_address', 'shipping_bs', 'subtotal_bs', 'total_bs', 'promised_dispatch_at', 'paid_at', 'ready_at',
     'dispatched_at', 'delivered_at', 'cancelled_at', 'cancel_reason', 'duplicate_of_id', 'client_uuid',
     'expires_at', 'customer_id',
 ])]

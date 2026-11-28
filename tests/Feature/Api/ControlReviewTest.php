@@ -16,7 +16,7 @@ class ControlReviewTest extends ControlTestCase
         $this->travelTo('2026-12-03 09:00:00');
         $deliverable = $this->submitDeliverable();
         $this->travel(1)->hours();
-        $proof = $this->proofSale();
+        $proof = $this->proofSale('transfer');
         $this->travel(1)->hours();
         $evidence = $this->submitEvidence('ALI-04', self::REGISTRY);
         $this->travel(1)->hours();
@@ -48,10 +48,10 @@ class ControlReviewTest extends ControlTestCase
         );
         $response
             ->assertJsonPath('data.0.id', $deliverable)
-            ->assertJsonPath('data.0.title', 'Sistemas 1')
+            ->assertJsonPath('data.0.title', 'Dana')
             ->assertJsonPath('data.1', [
                 'type' => 'payment', 'id' => $proof['payment'], 'title' => 'Mariela Quispe · Alison',
-                'subtitle' => 'QR', 'created_at' => '2026-12-03T10:00:00-04:00', 'amount' => '174.00',
+                'subtitle' => 'Transferencia', 'created_at' => '2026-12-03T10:00:00-04:00', 'amount' => '174.00',
             ])
             ->assertJsonPath('data.2.id', $evidence)
             ->assertJsonPath('data.2.title', 'Alison · Registro semanal de ventas')
@@ -59,20 +59,22 @@ class ControlReviewTest extends ControlTestCase
             ->assertJsonPath('data.3.id', $closing)
             ->assertJsonPath('data.3.title', 'Isaí · cierre del jueves 3 dic')
             ->assertJsonPath('data.3.subtitle', 'QR, transferencia y efectivo')
-            // Lo cobrado del día: el QR por revisar y el efectivo.
-            ->assertJsonPath('data.3.amount', '348.00');
+            ->assertJsonPath('data.3.amount', '174.00');
 
         $this->control('pending?type=evidence')->assertJsonCount(1, 'data');
         $this->control('pending?type=otro')->assertUnprocessable();
     }
 
     #[Test]
-    public function direccion_ve_el_resumen_pero_no_valida_nada(): void
+    public function direccion_ve_el_resumen_y_solo_revisa_cobros_qr_internos(): void
     {
         $this->control('summary', 'DIR-08')->assertOk();
         $this->control('compliance', 'DIR-08')->assertOk();
         $this->control('bonus', 'DIR-08')->assertOk();
         $this->control('commissions', 'DIR-08')->assertOk();
+        $transfer = $this->proofSale('transfer');
+        $this->control('pending?type=payment', 'DIR-08')->assertOk()->assertJsonPath('data', []);
+        $this->control("payments/{$transfer['payment']}", 'DIR-08')->assertForbidden();
 
         foreach (['pending', 'weekly-closing', 'orders', 'deliverables'] as $path) {
             $this->control($path, 'DIR-08')->assertForbidden();
@@ -89,7 +91,12 @@ class ControlReviewTest extends ControlTestCase
     {
         $proof = $this->proofSale(reference: '0045-8812');
 
-        $this->control("payments/{$proof['payment']}")
+        $this->control('pending?type=payment', 'DIR-08')->assertOk()
+            ->assertJsonPath('data.0.id', $proof['payment']);
+        $this->control('pending?type=payment')->assertOk()->assertJsonPath('data', []);
+        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true])
+            ->assertForbidden();
+        $this->control("payments/{$proof['payment']}", 'DIR-08')
             ->assertOk()
             ->assertJsonPath('data.order.seller_name', 'Alison')
             ->assertJsonPath('data.order.items_label', 'Tomatodos de Messi × 2')
@@ -100,11 +107,12 @@ class ControlReviewTest extends ControlTestCase
 
         $submitted = DB::table('payments')->where('id_payment', $proof['payment'])->value('submitted_at');
         $this->travel(2)->hours();
-        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true])
+        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true], 'DIR-08')
             ->assertOk()
             ->assertJsonPath('data.status', 'confirmed');
 
         $payment = DB::table('payments')->where('id_payment', $proof['payment'])->first();
+        $this->assertSame($this->member('DIR-08')->getKey(), $payment->reviewed_by);
         $this->assertSame($submitted, $payment->received_at);
         $this->assertSame($submitted, DB::table('v_commission_sources')->where('order_id', $proof['order'])->value('earned_at'));
         $this->assertDatabaseHas('v_commission_sources', ['order_id' => $proof['order'], 'status' => 'earned']);
@@ -113,7 +121,7 @@ class ControlReviewTest extends ControlTestCase
             ->assertJsonPath('data.timeline.1.at', now()->toIso8601String());
         $this->control('summary')->assertJsonPath('data.collected', '174.00');
 
-        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true])
+        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true], 'DIR-08')
             ->assertConflict()
             ->assertJsonPath('code', 'already_reviewed');
     }
@@ -124,17 +132,17 @@ class ControlReviewTest extends ControlTestCase
         $qr = $this->proofSale('qr', 'TR-77');
         $transfer = $this->proofSale('transfer', 'TR-77', 'KIM-05');
 
-        $this->control("payments/{$qr['payment']}")->assertJsonPath('data.reference_unique', false);
-        $this->act("payments/{$qr['payment']}/confirm", ['amount_matches' => false, 'destination_ok' => true])
+        $this->control("payments/{$qr['payment']}", 'DIR-08')->assertJsonPath('data.reference_unique', false);
+        $this->act("payments/{$qr['payment']}/confirm", ['amount_matches' => false, 'destination_ok' => true], 'DIR-08')
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Si el monto o la cuenta no coinciden, rechaza el comprobante.');
-        $this->act("payments/{$qr['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true])
+        $this->act("payments/{$qr['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true], 'DIR-08')
             ->assertConflict()
             ->assertJsonPath('code', 'reference_duplicated');
 
-        $this->act("payments/{$qr['payment']}/reject", ['reason' => '  '])
+        $this->act("payments/{$qr['payment']}/reject", ['reason' => '  '], 'DIR-08')
             ->assertJsonPath('message', 'Escribe el motivo.');
-        $this->act("payments/{$qr['payment']}/reject", ['reason' => 'Es el mismo de la transferencia'])
+        $this->act("payments/{$qr['payment']}/reject", ['reason' => 'Es el mismo de la transferencia'], 'DIR-08')
             ->assertOk()
             ->assertJsonPath('data.status', 'rejected')
             ->assertJsonPath('data.reject_reason', 'Es el mismo de la transferencia');
@@ -148,7 +156,7 @@ class ControlReviewTest extends ControlTestCase
         $proof = $this->proofSale();
         $confirm = fn (string $received) => $this->act("payments/{$proof['payment']}/confirm", [
             'amount_matches' => true, 'destination_ok' => true, 'received_at' => $received,
-        ]);
+        ], 'DIR-08');
 
         $confirm('2026-12-04T12:00:00-04:00')
             ->assertJsonPath('message', 'La fecha en que llegó el dinero no puede ser futura.');
@@ -287,7 +295,7 @@ class ControlReviewTest extends ControlTestCase
         $this->act("deliverables/{$first}/validate", ['delivered_on' => '2026-11-30'])
             ->assertOk()
             ->assertJsonPath('data.status', 'on_time')
-            ->assertJsonPath('data.member_name', 'Sistemas 1');
+            ->assertJsonPath('data.member_name', 'Dana');
         $this->act("deliverables/{$first}/reject", ['note' => 'x'])
             ->assertConflict()->assertJsonPath('code', 'already_reviewed');
 
