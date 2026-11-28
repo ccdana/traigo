@@ -14,16 +14,14 @@ reducedMotion.addEventListener('change', () => {
 if (document.querySelector('[data-import-hero]')) import('./store-scenes.js');
 
 if ('IntersectionObserver' in window && !reducedMotion.matches) {
-    const reveals = document.querySelectorAll('[data-scroll-reveal], [data-holiday-reveal]');
+    const reveals = document.querySelectorAll('[data-scroll-reveal]');
     const observer = new IntersectionObserver(entries => {
         for (const entry of entries) {
             if (!entry.isIntersecting) continue;
             observer.unobserve(entry.target);
             if (reducedMotion.matches) continue;
             entry.target.setAttribute('data-arrived', '');
-            if (entry.target.hasAttribute('data-scroll-reveal')) {
-                animate(entry.target, [{ opacity: .65, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 480);
-            }
+            animate(entry.target, [{ opacity: .65, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 480);
         }
     }, { threshold: .55, rootMargin: '0px 0px -5% 0px' });
     reveals.forEach(element => observer.observe(element));

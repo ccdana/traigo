@@ -119,7 +119,7 @@ class StoreTest extends WebTestCase
         $this->promotion($featured, ['name' => 'Puerta abierta', 'calendar_day' => 4]);
 
         $this->get('/')
-            ->assertSeeInOrder(['Abre la Navidad', 'Oferta del calendario', 'Puerta abierta'])
+            ->assertSeeInOrder(['Regalos de Navidad', '4 dic', 'Puerta abierta', '1–24 de diciembre'])
             ->assertDontSee('Sorpresa secreta');
     }
 

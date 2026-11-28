@@ -1,174 +1,114 @@
-const radians = Math.PI / 180;
-const coastlines = [
-    [[-168,65],[-149,71],[-102,73],[-81,64],[-63,59],[-53,48],[-68,44],[-79,32],[-81,25],[-90,29],[-98,20],[-84,10],[-79,8],[-84,17],[-103,23],[-116,32],[-125,48],[-139,58],[-158,58]],
-    [[-81,12],[-68,13],[-59,6],[-50,4],[-35,-6],[-39,-17],[-50,-28],[-58,-34],[-65,-55],[-75,-52],[-74,-36],[-70,-20],[-79,-7]],
-    [[-73,78],[-54,84],[-20,80],[-18,70],[-40,60],[-55,63],[-64,70]],
-    [[-11,36],[-8,45],[6,46],[2,51],[13,55],[5,62],[15,70],[37,72],[64,70],[83,73],[113,75],[143,71],[167,66],[178,60],[157,55],[143,50],[133,39],[124,40],[122,24],[109,20],[107,10],[103,1],[98,8],[96,19],[89,22],[81,8],[75,10],[68,22],[58,25],[50,17],[43,12],[42,28],[34,31],[28,41],[16,39],[10,42],[3,43],[0,37]],
-    [[-17,35],[-5,36],[12,37],[31,32],[35,23],[43,12],[51,11],[44,-3],[39,-16],[34,-25],[26,-34],[17,-33],[11,-17],[9,0],[0,5],[-15,11],[-18,20]],
-    [[112,-12],[129,-13],[139,-17],[144,-11],[154,-25],[151,-37],[143,-40],[129,-34],[115,-36],[113,-27]],
-    [[46,-13],[51,-16],[48,-25],[44,-24]],
-    [[96,7],[108,3],[118,8],[125,0],[139,-2],[151,-6],[135,-9],[117,-8],[106,-6],[96,-1]],
-    [[131,31],[137,36],[141,44],[145,44],[141,38],[136,33]],
-    [[166,-34],[176,-38],[177,-41],[169,-47],[166,-45]],
+import { playOnEntry } from './scene-motion.js';
+
+const radius = 176;
+const center = [302, 212];
+const destination = [302, 278];
+const trips = [
+    { origin: [119, 148], bend: [176, 166], start: .30, angle: -14 },
+    { origin: [492, 151], bend: [394, 89], start: .40, angle: 11 },
+    { origin: [135, 324], bend: [236, 359], start: .49, angle: -5 },
 ];
-
-function onLand(lon, lat, polygon) {
-    let inside = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-        const [x, y] = polygon[i];
-        const [previousX, previousY] = polygon[j];
-        if ((y > lat) !== (previousY > lat) && lon < x + (previousX - x) * (lat - y) / (previousY - y)) {
-            inside = !inside;
-        }
-    }
-    return inside;
-}
-
-function sphere(lon, lat) {
-    const [theta, phi] = [lon * radians, lat * radians];
-    return [Math.cos(phi) * Math.sin(theta), Math.sin(phi), Math.cos(phi) * Math.cos(theta)];
-}
-
-const destination = sphere(-66.16, -17.39);
-const origins = [[-116, 37], [9, 45], [143, 29]].map(([lon, lat]) => sphere(lon, lat));
-const land = [];
-for (let lat = -56; lat <= 84; lat += 2.8) {
-    const spacing = 2.8 / Math.cos(lat * radians);
-    for (let lon = -177; lon < 180; lon += spacing) {
-        if (coastlines.some(polygon => onLand(lon, lat, polygon))) land.push(sphere(lon, lat));
-    }
-}
-
-const graticule = [
-    ...Array.from({ length: 11 }, (_, i) => Array.from({ length: 91 }, (_, j) => sphere(j * 4 - 180, i * 15 - 75))),
-    ...Array.from({ length: 12 }, (_, i) => Array.from({ length: 61 }, (_, j) => sphere(i * 30 - 180, j * 3 - 90))),
-];
-const routes = origins.map(origin => {
-    const angle = Math.acos(origin.reduce((sum, value, i) => sum + value * destination[i], 0));
-    return Array.from({ length: 65 }, (_, index) => {
-        const t = index / 64;
-        const altitude = 1 + Math.sin(Math.PI * t) * .28;
-        return origin.map((value, i) => altitude * (value * Math.sin((1 - t) * angle) + destination[i] * Math.sin(t * angle)) / Math.sin(angle));
-    });
+const pointCount = 1220;
+const points = Array.from({ length: pointCount }, (_, index) => {
+    const latitude = 1 - 2 * (index + .5) / pointCount;
+    const ring = Math.sqrt(1 - latitude ** 2);
+    const angle = Math.PI * (3 - Math.sqrt(5)) * index;
+    const spread = .94 + .06 * Math.sin(49.31 * index);
+    return [ring * Math.cos(angle) * spread, latitude * spread, ring * Math.sin(angle) * spread, Math.sin(angle * 2 + latitude * 9)];
 });
 
-export function mountImportGlobe(hero, motion) {
-    const canvas = hero.querySelector('[data-import-globe]');
+const clamp = value => Math.min(1, Math.max(0, value));
+
+export function mountImportGlobe(globe) {
+    const canvas = globe.querySelector('[data-import-globe]');
     const context = canvas.getContext('2d');
     if (!context) return;
-    let frame = 0;
-    let width = 0;
-    let height = 0;
-    let inView = true;
-    let pointer = 0;
 
-    function draw() {
-        frame = 0;
-        if (!width || !height) return;
-        const bounds = hero.getBoundingClientRect();
-        const progress = motion.matches ? 0 : Math.min(1, Math.max(0, -bounds.top / bounds.height));
-        const yaw = (-49 + progress * 66 + pointer) * radians;
-        const pitch = 5 * radians;
-        const scale = Math.min(width, height) * .405;
-        const cx = width * .5;
-        const cy = height * .51;
-        const [sinYaw, cosYaw, sinPitch, cosPitch] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
+    const products = [...globe.querySelectorAll('[data-orbit-category] img')];
+    const palette = getComputedStyle(globe);
+    const violet = palette.getPropertyValue('--color-brand').trim();
+    const cyan = palette.getPropertyValue('--color-cyan').trim();
+    const deep = palette.getPropertyValue('--color-brand-dark').trim();
+    const surface = palette.getPropertyValue('--color-art-lilac').trim();
+    globe.setAttribute('data-canvas-ready', '');
 
-        function project([x, y, z]) {
-            const depth = z * cosYaw + x * sinYaw;
-            return [
-                cx + scale * (x * cosYaw - z * sinYaw),
-                cy - scale * (y * cosPitch - depth * sinPitch),
-                y * sinPitch + depth * cosPitch,
-            ];
-        }
-
-        function line(points, stroke, elevated = false) {
-            context.beginPath();
-            let started = false;
-            for (const point of points) {
-                const [x, y, z] = project(point);
-                const visible = z >= 0 || (elevated && Math.hypot(x - cx, y - cy) > scale + 1);
-                if (!visible) { started = false; continue; }
-                if (started) context.lineTo(x, y);
-                else context.moveTo(x, y);
-                started = true;
-            }
-            context.strokeStyle = stroke;
-            context.stroke();
-        }
-
-        context.clearRect(0, 0, width, height);
-        const light = context.createRadialGradient(cx - scale * .38, cy - scale * .52, scale * .1, cx + scale * .12, cy + scale * .12, scale * 1.13);
-        light.addColorStop(0, '#6455c5');
-        light.addColorStop(.49, '#322b79');
-        light.addColorStop(1, '#11112e');
+    function dot(x, y, size, color) {
         context.beginPath();
-        context.arc(cx, cy, scale, 0, Math.PI * 2);
-        context.fillStyle = light;
+        context.arc(x, y, size, 0, Math.PI * 2);
+        context.fillStyle = color;
         context.fill();
-        context.lineWidth = 1.15;
-        context.strokeStyle = '#9389fa99';
+    }
+
+    function line(path, color, width) {
+        context.beginPath();
+        context.moveTo(...path[0]);
+        for (const point of path.slice(1)) context.lineTo(...point);
+        context.strokeStyle = color;
+        context.lineWidth = width;
+        context.lineCap = 'round';
         context.stroke();
-        context.lineWidth = .65;
-        graticule.forEach(points => line(points, '#b4aff42b'));
+    }
 
-        for (const point of land) {
-            const [x, y, z] = project(point);
-            if (z <= 0) continue;
-            context.fillStyle = z > .55 ? '#b3a8faad' : '#9393d275';
-            const dot = (.65 + z * .64) * Math.max(.7, scale / 205);
-            context.fillRect(x, y, dot, dot);
+    function render(progress, still) {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        dot(...center, radius, surface);
+        const yaw = .13 + progress * 4.4;
+        const sin = Math.sin(yaw);
+        const cos = Math.cos(yaw);
+
+        for (const [x, y, z, stripe] of points) {
+            const depth = z * cos - x * sin;
+            const horizontal = (x * cos + z * sin) * radius;
+            const vertical = (-y * .963 + depth * .269) * radius;
+            const rim = Math.hypot(horizontal, vertical) / radius;
+            if (rim >= 1 || depth < -.55) continue;
+            context.globalAlpha = depth < 0 ? .15 + rim * .22 : .27 + rim * .28 + Math.max(0, stripe) * .27;
+            dot(center[0] + horizontal, center[1] + vertical, depth < 0 ? 1.1 : 1.1 + rim * .7, stripe > .96 && rim > .75 ? cyan : violet);
+        }
+        context.globalAlpha = 1;
+
+        for (const [index, trip] of trips.entries()) {
+            const phase = still ? 1 : clamp((progress - trip.start) / .40);
+            const eased = phase ** 2 * (3 - 2 * phase);
+            const float = Math.min(progress, trip.start) * 7 + index * 1.8;
+            const origin = [trip.origin[0] + Math.cos(float) * 16, trip.origin[1] + Math.sin(float) * 14];
+            const sample = time => origin.map((coordinate, axis) =>
+                (1 - time) ** 2 * coordinate + 2 * (1 - time) * time * trip.bend[axis] + time ** 2 * destination[axis]
+            );
+
+            if (phase > 0) {
+                const trail = Array.from({ length: 23 }, (_, index) => sample(eased * index / 22));
+                context.globalAlpha = .55 + (1 - phase) * .35;
+                line(trail, deep, 3.3);
+                line(trail, cyan, 1.75);
+                context.globalAlpha = 1;
+                dot(...origin, 3.2, deep);
+            }
+
+            const [x, y] = still ? origin : sample(eased);
+            const product = products[index];
+            product.style.setProperty('--orbit-x', `${100 * x / canvas.width}%`);
+            product.style.setProperty('--orbit-y', `${100 * y / canvas.height}%`);
+            product.style.setProperty('--orbit-scale', still ? 1 : 1 - .87 * eased);
+            product.style.setProperty('--orbit-angle', `${trip.angle + eased * (-22 + index * 16 - trip.angle)}deg`);
+            product.style.opacity = still ? 1 : clamp((1 - phase) / .16);
         }
 
-        context.lineWidth = 1.4;
-        const stroke = context.createLinearGradient(cx - scale, cy, cx + scale, cy);
-        stroke.addColorStop(0, '#aaa0f975');
-        stroke.addColorStop(.48, '#9bfff0');
-        stroke.addColorStop(1, '#baadf9a6');
-        routes.forEach(points => line(points, stroke, true));
+        const arrived = still || progress >= .70;
+        dot(...destination, arrived ? 8 : 4, cyan);
+        dot(...destination, arrived ? 3.8 : 1.9, deep);
 
-        const [x, y, z] = project(destination);
-        if (z > 0) {
+        if (!still && progress >= .89 && progress < 1) {
+            const pulse = clamp((progress - .89) / .11);
             context.beginPath();
-            context.arc(x, y, 9, 0, Math.PI * 2);
-            context.strokeStyle = '#a1ffed9e';
+            context.arc(...destination, 10 + 22 * pulse, 0, Math.PI * 2);
+            context.lineWidth = 2.3;
+            context.globalAlpha = .85 * (1 - pulse);
+            context.strokeStyle = deep;
             context.stroke();
-            context.beginPath();
-            context.arc(x, y, 3.5, 0, Math.PI * 2);
-            context.fillStyle = '#a6fff1';
-            context.fill();
+            context.globalAlpha = 1;
         }
     }
 
-    function schedule() {
-        if (!frame && inView) frame = requestAnimationFrame(draw);
-    }
-
-    function measure() {
-        const bounds = canvas.getBoundingClientRect();
-        width = bounds.width;
-        height = bounds.height;
-        const resolution = Math.min(devicePixelRatio || 1, 1.75);
-        canvas.width = Math.round(width * resolution);
-        canvas.height = Math.round(height * resolution);
-        context.setTransform(resolution, 0, 0, resolution, 0, 0);
-        schedule();
-    }
-
-    new ResizeObserver(measure).observe(canvas);
-    new IntersectionObserver(([entry]) => {
-        inView = entry.isIntersecting;
-        schedule();
-    }).observe(hero);
-    window.addEventListener('scroll', () => { if (!motion.matches) schedule(); }, { passive: true });
-    motion.addEventListener('change', () => { pointer = 0; schedule(); });
-    hero.addEventListener('pointermove', event => {
-        if (motion.matches || event.pointerType !== 'mouse') return;
-        const bounds = hero.getBoundingClientRect();
-        pointer = (event.clientX / bounds.width - .5) * 15;
-        schedule();
-    });
-    hero.addEventListener('pointerleave', () => { pointer = 0; schedule(); });
-    measure();
+    playOnEntry(globe, { threshold: .35, duration: 4600, render });
 }

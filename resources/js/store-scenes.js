@@ -1,8 +1,9 @@
 import { mountImportGlobe } from './import-globe.js';
+import { playOnEntry } from './scene-motion.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = value => Math.min(1, Math.max(0, value));
-const hero = document.querySelector('[data-import-hero]');
+const hero = document.querySelector('[data-globe-scene]');
 const tunnel = document.querySelector('[data-catalog-tunnel]');
 const delivery = document.querySelector('[data-delivery-scene]');
 
@@ -90,97 +91,35 @@ function mountTunnel(section) {
     syncMotion();
 }
 
-const deliveryRoute = [[12, 74], [34, 74], [34, 45], [65, 45], [65, 27], [82, 27]];
-const deliveryLegs = deliveryRoute.slice(1).map(([x, y], index) => {
-    const [startX, startY] = deliveryRoute[index];
-    const length = Math.hypot((x - startX) * 1.6, y - startY);
-    return { startX, startY, x, y, length, angle: Math.atan2(y - startY, x - startX) * 180 / Math.PI };
-});
-const deliveryDistance = deliveryLegs.reduce((total, leg) => total + leg.length, 0);
-
 function mountDelivery(scene) {
-    const map = scene.querySelector('[data-delivery-map-art]');
+    const track = scene.querySelector('[data-delivery-track]');
     const runner = scene.querySelector('[data-delivery-runner]');
     const parcel = scene.querySelector('[data-delivery-parcel]');
-    const label = scene.querySelector('[data-delivery-state]');
-    const announcement = scene.querySelector('[data-delivery-announcement]');
-    const replay = scene.querySelector('[data-delivery-replay]');
-    let replaying = false;
-    let replayFrame = 0;
-    let finalProgress = null;
+    const length = track.getTotalLength();
 
-    function show(progress) {
-        let remaining = clamp(progress / .82) * deliveryDistance;
-        for (const [index, leg] of deliveryLegs.entries()) {
-            if (remaining > leg.length && index < deliveryLegs.length - 1) {
-                remaining -= leg.length;
-                continue;
-            }
-            const t = clamp(remaining / leg.length);
-            runner.style.setProperty('--van-x', `${leg.startX + (leg.x - leg.startX) * t}%`);
-            runner.style.setProperty('--van-y', `${leg.startY + (leg.y - leg.startY) * t}%`);
-            runner.style.setProperty('--van-angle', `${leg.angle}deg`);
-            break;
-        }
-        const transfer = clamp((progress - .82) / .16);
-        parcel.style.setProperty('--handoff', transfer);
-        const state = progress >= .98 ? 'Paquete entregado' : progress >= .82 ? 'Dejando el paquete' : progress > .04 ? 'En camino' : 'Sale de Traigo';
-        if (label.textContent !== state) label.textContent = state;
-        map.toggleAttribute('data-handoff', progress >= .82);
-        map.toggleAttribute('data-delivered', progress >= .98);
+    function render(progress) {
+        const travel = clamp(progress / .79);
+        const offset = length * travel;
+        const { x, y } = track.getPointAtLength(offset);
+        const ahead = track.getPointAtLength(Math.min(length, offset + 2));
+        const behind = track.getPointAtLength(Math.max(0, offset - 2));
+        const angle = Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180 / Math.PI;
+        track.style.strokeDashoffset = 1 - travel;
+        runner.setAttribute('transform', `translate(${x} ${y}) rotate(${angle})`);
+
+        const handoff = clamp((progress - .79) / .19);
+        parcel.style.opacity = progress >= .79 ? 1 : 0;
+        parcel.setAttribute('transform', `translate(${505 + 18 * handoff} ${84 - 10 * handoff})`);
+        scene.toggleAttribute('data-delivered', progress >= .98);
     }
 
-    function render() {
-        if (replaying || reducedMotion.matches) return;
-        const bounds = map.getBoundingClientRect();
-        const progress = clamp((window.innerHeight * .84 - bounds.top) / Math.min(bounds.height * .82, window.innerHeight * .54));
-        // Keep the replay finale while its scene remains at the same scroll position.
-        if (finalProgress !== null && Math.abs(progress - finalProgress) < .04) return;
-        finalProgress = null;
-        show(progress);
-    }
-
-    function syncMotion() {
-        replay.hidden = reducedMotion.matches;
-        scene.toggleAttribute('data-animated-delivery', !reducedMotion.matches);
-        if (reducedMotion.matches) {
-            cancelAnimationFrame(replayFrame);
-            replaying = false;
-            replay.removeAttribute('aria-disabled');
-            show(1);
-        } else {
-            render();
-        }
-    }
-
-    replay.addEventListener('click', () => {
-        if (replaying) return;
-        replaying = true;
-        replay.setAttribute('aria-disabled', 'true');
-        announcement.textContent = '';
-        const start = performance.now();
-        const play = now => {
-            const progress = clamp((now - start) / 2600);
-            show(progress);
-            if (progress < 1) {
-                replayFrame = requestAnimationFrame(play);
-            } else {
-                replaying = false;
-                const bounds = map.getBoundingClientRect();
-                finalProgress = clamp((window.innerHeight * .84 - bounds.top) / Math.min(bounds.height * .82, window.innerHeight * .54));
-                replay.removeAttribute('aria-disabled');
-                announcement.textContent = 'Simulación terminada. El paquete llegó a la puerta.';
-            }
-        };
-        replayFrame = requestAnimationFrame(play);
-    });
-    scrollScene(map, render);
-    reducedMotion.addEventListener('change', syncMotion);
-    syncMotion();
+    playOnEntry(scene, { threshold: .4, duration: 3550, render });
 }
 
 if ('IntersectionObserver' in window) {
-    if (hero && 'ResizeObserver' in window) mountImportGlobe(hero, reducedMotion);
+    const holiday = document.querySelector('[data-holiday-visual]');
+    if (hero) mountImportGlobe(hero);
     if (tunnel) mountTunnel(tunnel);
+    if (holiday) playOnEntry(holiday, { threshold: .4 });
     if (delivery) mountDelivery(delivery);
 }

@@ -6,25 +6,39 @@
     <section class="import-hero" data-import-hero aria-labelledby="hero-title">
         <div class="wrap import-hero-layout">
             <div class="import-hero-copy">
-                <h1 id="hero-title">Del mundo a tus manos.</h1>
+                <h1 id="hero-title">Del mundo<br class="hidden sm:block"> a tus manos.</h1>
                 <p>Tomatodos, macetas y juguetes importados. Compra al detalle o por mayor en Cochabamba.</p>
                 <div class="import-hero-actions">
-                    <a href="#regalos" class="btn import-primary">Ver regalos</a>
-                    <a href="{{ $categories->isNotEmpty() ? '#catalogo' : '#por-mayor' }}" class="import-text-link">{{ $categories->isNotEmpty() ? 'Explorar categorías' : 'Compra por mayor' }} <span aria-hidden="true">↓</span></a>
+                    <a href="{{ $categories->isNotEmpty() ? '#catalogo' : '#por-mayor' }}" class="btn import-primary">{{ $categories->isNotEmpty() ? 'Explorar catálogo' : 'Compra por mayor' }}</a>
+                    <a href="#regalos" class="import-text-link">Ver regalos</a>
                 </div>
             </div>
-            <div class="import-globe" aria-hidden="true">
-                <canvas width="720" height="600" data-import-globe></canvas>
-                <div class="import-location"><span></span>Cochabamba, Bolivia</div>
-            </div>
+            <figure class="import-globe" data-globe-scene>
+                <canvas width="600" height="430" data-import-globe aria-hidden="true"></canvas>
+                @foreach ([
+                    'tomatodos' => ['Tomatodos', 385, 643],
+                    'macetas' => ['Macetas', 461, 780],
+                    'juguetes' => ['Juguetes', 562, 380],
+                ] as $slug => [$label, $width, $height])
+                    <div class="orbit-category orbit-{{ $slug }}" data-orbit-category>
+                        <img src="{{ asset('brand/escenas/'.$slug.'-objeto.webp') }}" alt="" width="{{ $width }}" height="{{ $height }}" decoding="async">
+                        @if ($categories->contains('slug', $slug))
+                            <a href="{{ route('store.category', $slug) }}">{{ $label }}</a>
+                        @else
+                            <span class="orbit-label">{{ $label }}</span>
+                        @endif
+                    </div>
+                @endforeach
+                <figcaption class="import-location"><span aria-hidden="true"></span>Cochabamba, Bolivia</figcaption>
+            </figure>
         </div>
     </section>
-
-    <x-store.holiday-feature :offer="collect($doors)->first(fn ($door) => $door['card']?->isAvailable())" />
 
     @if ($categories->isNotEmpty())
         <x-store.catalog-tunnel :categories="$categories" />
     @endif
+
+    <x-store.holiday-feature :offer="collect($doors)->first(fn ($door) => $door['card']?->isAvailable())" />
 
     {{-- Guía de regalos --}}
     <section id="regalos" class="wrap scroll-mt-4 py-8" aria-labelledby="titulo-regalos">
@@ -72,19 +86,23 @@
     <x-store.shopping-journey />
 
     {{-- Calendario de ofertas --}}
-    <section id="calendario" class="wrap py-8" aria-labelledby="calendar-title">
-        <h2 id="calendar-title" class="section-arrival text-2xl sm:text-3xl" data-scroll-reveal>Una oferta por día</h2>
-        <p class="mt-2 text-sm text-muted">Del 1 al 24 de diciembre. Las ofertas disponibles se pueden abrir desde el calendario.</p>
-        <div class="calendar-countdown" data-countdown="{{ $countdown['at']->toIso8601String() }}">
-            <p>{{ $countdown['label'] }}</p>
-            <dl>
-                @foreach (['days' => 'días', 'hours' => 'horas', 'minutes' => 'min', 'seconds' => 'seg'] as $unit => $label)
-                    <div><dt>{{ $label }}</dt><dd data-unit="{{ $unit }}">--</dd></div>
-                @endforeach
-            </dl>
-        </div>
+    <section id="calendario" class="wrap scroll-mt-4 py-10" aria-labelledby="calendar-title">
+        <header class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 id="calendar-title" class="section-arrival text-2xl sm:text-3xl" data-scroll-reveal>Una oferta por día</h2>
+                <p class="mt-2 text-sm text-muted">Del 1 al 24 de diciembre. Abre las ofertas disponibles.</p>
+            </div>
+            <div class="calendar-countdown" data-countdown="{{ $countdown['at']->toIso8601String() }}">
+                <p>{{ $countdown['label'] }}</p>
+                <dl>
+                    @foreach (['days' => 'días', 'hours' => 'horas', 'minutes' => 'min', 'seconds' => 'seg'] as $unit => $label)
+                        <div><dt>{{ $label }}</dt><dd data-unit="{{ $unit }}">--</dd></div>
+                    @endforeach
+                </dl>
+            </div>
+        </header>
 
-        <ol class="offer-calendar mt-5 grid grid-cols-3 gap-px border-2 border-ink bg-ink sm:grid-cols-6 lg:grid-cols-8">
+        <ol class="offer-calendar mt-5 grid grid-cols-3 gap-px border border-line bg-line sm:grid-cols-6 lg:grid-cols-8">
             @foreach ($doors as $door)
                 <li class="relative flex min-h-24 flex-col justify-between gap-1" @if ($door['state'] === 'open' && $door['card']) data-open-door @endif>
                     <span class="font-display text-xl font-bold">{{ $door['day'] }}</span>
@@ -104,16 +122,16 @@
     </section>
 
     {{-- Por mayor --}}
-    <section id="por-mayor" class="mt-8 scroll-mt-4 bg-brand text-white">
+    <section id="por-mayor" class="scroll-mt-4 bg-art-lilac text-ink">
         <div class="wrap grid gap-8 py-10 md:grid-cols-2">
             <div class="space-y-3">
                 <h2 class="section-arrival text-2xl sm:text-3xl" data-scroll-reveal>¿Regalos de empresa o para revender?</h2>
-                <p class="max-w-md text-sm text-white/85">El precio por mayor se aplica solo al llevar el mínimo de un mismo código. No hay un monto mínimo de pedido.</p>
-                <a href="{{ route('store.wholesale.show') }}" class="btn cut bg-cyan text-ink hover:bg-white">Ver precios por mayor</a>
+                <p class="max-w-md text-sm text-ink/80">El precio por mayor se aplica solo al llevar el mínimo de un mismo código. No hay un monto mínimo de pedido.</p>
+                <a href="{{ route('store.wholesale.show') }}" class="btn import-primary">Ver precios por mayor</a>
             </div>
             <dl class="self-center">
                 @foreach ($wholesaleMinimums as $minimum)
-                    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/25 py-3">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-brand/20 py-3">
                         <dt class="font-display font-semibold">{{ $minimum->name }}</dt>
                         <dd class="font-mono text-sm">
                             @if ($minimum->min_qty === $minimum->max_qty)

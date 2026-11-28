@@ -57,6 +57,7 @@
                                @if ($active) aria-current="page" @endif>{{ $item->name }}</a>
                         </li>
                     @endforeach
+                    <li><a href="{{ route('store.home') }}#navidad" class="block border-b-2 border-transparent py-1 hover:text-brand">Ofertas</a></li>
                     @foreach (['store.wholesale.show' => 'Por mayor', 'store.order.index' => 'Mis pedidos'] as $name => $label)
                         <li>
                             <a href="{{ route($name) }}"
@@ -73,7 +74,7 @@
         {{ $slot }}
     </main>
 
-    <footer class="mt-16 bg-brand text-white">
+    <footer class="{{ request()->routeIs('store.home') ? '' : 'mt-16' }} bg-brand text-white">
         <div class="wrap grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
             <div class="space-y-3">
                 <x-brand-logo tone="light" />
@@ -91,15 +92,15 @@
             <div>
                 <h2 class="eyebrow mb-3 text-white/70">Entrega</h2>
                 <ul class="space-y-1.5 text-sm">
-                    <li>Delivery en Cochabamba</li>
-                    <li>Recojo en el punto</li>
+                    <li><a class="hover:underline" href="{{ route('store.home') }}#como-comprar">Delivery en Cochabamba</a></li>
+                    <li><a class="hover:underline" href="{{ route('store.home') }}#como-comprar">Recojo en el punto</a></li>
                     @if ($pickupAddress)<li>{{ $pickupAddress }}</li>@endif
                 </ul>
             </div>
             <div>
                 <h2 class="eyebrow mb-3 text-white/70">Pago</h2>
                 <ul class="space-y-1.5 text-sm">
-                    <li>QR bancario</li>
+                    <li><a class="hover:underline" href="{{ route('store.home') }}#como-comprar">QR bancario</a></li>
                     <li><a href="{{ route('staff.login') }}" class="hover:underline">Administración</a></li>
                 </ul>
             </div>

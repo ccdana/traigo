@@ -31,18 +31,16 @@
         <button type="submit" class="btn-primary">Aplicar filtros</button>
     </form>
 
-    <div class="dashboard-overview">
-        <section class="dashboard-collection" aria-labelledby="collected-title">
-            <h2 id="collected-title">Cobrado y confirmado</h2>
-            <p class="dashboard-total">{{ Money::display($collectedCents) }}</p>
-            <p>{{ $paidCount }} {{ $paidCount === 1 ? 'pedido con pago confirmado' : 'pedidos con pago confirmado' }}</p>
-        </section>
-        <dl class="dashboard-summary">
-            <div><dt>Pedidos recibidos</dt><dd>{{ $ordersCount }}</dd><dd>{{ $cancelledCount }} {{ $cancelledCount === 1 ? 'anulado, devuelto o vencido' : 'anulados, devueltos o vencidos' }}</dd></div>
-            <div><dt>Unidades entregadas</dt><dd>{{ $deliveredUnits }}</dd><dd>Según la fecha de entrega</dd></div>
-            <div @if ($pending->review > 0) data-needs-review @endif><dt>Pagos por revisar</dt><dd>{{ $pending->review }}</dd><dd>Pendientes de cualquier fecha</dd></div>
-        </dl>
-    </div>
+    <dl class="dashboard-summary" aria-label="Totales del período">
+        <div class="dashboard-collection">
+            <dt>Cobrado y confirmado</dt>
+            <dd>{{ Money::display($collectedCents) }}</dd>
+            <dd>{{ $paidCount }} {{ $paidCount === 1 ? 'pedido con pago confirmado' : 'pedidos con pago confirmado' }}</dd>
+        </div>
+        <div><dt>Pedidos recibidos</dt><dd>{{ $ordersCount }}</dd><dd>{{ $cancelledCount }} {{ $cancelledCount === 1 ? 'anulado, devuelto o vencido' : 'anulados, devueltos o vencidos' }}</dd></div>
+        <div><dt>Unidades entregadas</dt><dd>{{ $deliveredUnits }}</dd><dd>Según la fecha de entrega</dd></div>
+        <div @if ($pending->review > 0) data-needs-review @endif><dt>Pagos por revisar</dt><dd>{{ $pending->review }}</dd><dd>Pendientes de cualquier fecha</dd></div>
+    </dl>
 
     <div class="dashboard-columns">
         <section class="dashboard-panel" aria-labelledby="daily-title">
