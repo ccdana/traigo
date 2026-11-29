@@ -19,19 +19,19 @@ class StaffInventoryTest extends WebTestCase
     public function solo_direccion_puede_iniciar_sesion_en_el_panel(): void
     {
         config(['traigo.web.admin_code' => 'JIM-01']);
-        $this->post('/equipo/ingresar', ['password' => '1234'])->assertForbidden();
+        $this->post('/ingresar', ['login' => 'JIM-01', 'password' => '1234'])->assertForbidden();
         $this->assertGuest('web');
     }
 
     #[Test]
-    public function direccion_ingresa_solo_con_su_clave_y_sin_correo(): void
+    public function direccion_ingresa_con_usuario_y_pin_y_sin_correo(): void
     {
         Mail::fake();
         $admin = $this->member('DIR-08');
         $admin->update(['email' => null]);
-        $this->from('/equipo/ingresar')->post('/equipo/ingresar', ['password' => '9999'])->assertSessionHasErrors('password');
+        $this->from('/ingresar')->post('/ingresar', ['login' => 'DIR-08', 'password' => '9999'])->assertSessionHasErrors('login');
         $this->assertGuest('web');
-        $this->post('/equipo/ingresar', ['password' => '1234'])->assertRedirect('/equipo/estadisticas');
+        $this->post('/ingresar', ['login' => 'DIR-08', 'password' => '1234'])->assertRedirect('/equipo/estadisticas');
         $this->assertAuthenticatedAs($admin, 'web');
         Mail::assertNothingOutgoing();
     }

@@ -30,10 +30,6 @@
 .admin-session span { overflow-wrap: anywhere; }
 .admin-session button { min-height: 44px; padding-inline: .55rem; border-radius: 4px; color: var(--color-brand-dark); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .admin-content { min-width: 0; max-width: 90rem; width: 100%; margin-inline: auto; padding: 2rem clamp(1rem, 3.6vw, 3.25rem) 4rem; }
-.admin-login { max-width: 26rem; margin: clamp(1rem, 5vw, 4rem) auto 0; padding: clamp(1.3rem, 5vw, 2rem); border: 1px solid var(--admin-line); border-radius: 6px; background: white; }
-.admin-login h1 { font-size: 1.85rem; line-height: 1.2; }
-.admin-login > p { margin-top: .35rem; color: var(--admin-muted); }
-.admin-login-return { display: inline-flex; align-items: center; min-height: 44px; margin-top: .75rem; font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 .dashboard-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .7rem 1rem; margin-bottom: 1.25rem; }
 .dashboard-heading h1 { font-size: 2.25rem; line-height: 1.08; letter-spacing: -.035em; }

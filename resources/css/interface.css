@@ -30,7 +30,35 @@ button, a { touch-action: manipulation; }
 .btn-primary:focus-visible, .btn-dark:focus-visible { clip-path: none; }
 .field { min-height: 46px; border: 1px solid #dcdaea; border-bottom: 2px solid #6b6785; border-radius: 4px 4px 0 0; transition: border-color var(--motion-fast), background-color var(--motion-fast); }
 .field:focus { border-color: #5f11fa; background: white; }
-.field[aria-invalid="true"] { border-color: #d4243b; }
+.field[aria-invalid="true"], .field:user-invalid {
+    border-color: var(--color-danger);
+    background-color: var(--color-danger-soft);
+    outline-color: var(--color-danger);
+}
+.field-error { margin-top: .3rem; color: var(--color-danger); font-size: .85rem; font-weight: 600; }
+.phone-field { min-width: 0; }
+.phone-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+.phone-inputs > div { min-width: 0; }
+.phone-label { display: block; margin: .25rem 0; font-size: .82rem; font-weight: 600; }
+.phone-national { position: relative; }
+.phone-national > span { position: absolute; inset: 0 auto 0 .65rem; display: grid; align-items: center; color: var(--color-brand-dark); font-weight: 700; pointer-events: none; }
+.phone-national > input { padding-inline-start: 3.65rem; }
+.flash-confirmation {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    padding: .85rem 1rem;
+    border: 1px solid #86c4a0;
+    border-radius: 5px;
+    background: var(--color-ok-soft);
+    color: #155435;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.flash-confirmation svg { flex: none; margin-top: .1rem; }
+@media (max-width: 380px) {
+    .phone-inputs { grid-template-columns: minmax(0, 1fr); }
+}
 .shop-filters a { min-height: 44px; }
 .shop-filters a:focus-visible { clip-path: none; }
 .checkout-layout fieldset { min-width: 0; }

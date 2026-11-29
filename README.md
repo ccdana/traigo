@@ -56,11 +56,35 @@ stock disponible para recibir pedidos.
 
 La web admite clientes y Dirección. En `/registro`, el cliente confirma su
 correo con un código de seis dígitos antes de que se cree la cuenta. Luego
-ingresa por `/ingresar` con su correo y contraseña. Dirección entra por
-`/equipo/ingresar` con su clave actual. La web identifica internamente a
-`DIR-08` (configurable mediante `TRAIGO_WEB_ADMIN_CODE`) y no le envía un
-código. La API móvil conserva su ingreso y segundo paso.
-El enlace anterior `/bolsa` redirige al carrito.
+ingresa por `/ingresar` con su correo y contraseña. En el mismo formulario,
+Dirección usa su usuario `DIR-08` (configurable mediante
+`TRAIGO_WEB_ADMIN_CODE`) y su PIN actual. El acceso directo
+`/equipo/ingresar` redirige al formulario común.
+El enlace anterior `/bolsa` redirige al carrito. Para abrir el carrito hay que
+ingresar. Si el cliente agregó productos antes, los conserva al autenticarse.
+
+#### Correo y WhatsApp
+
+Los formularios piden una dirección con el formato `nombre@dominio.extensión`.
+Se aceptan proveedores como `gmail.com`, `outlook.com`, `hotmail.com`,
+`yahoo.com` e `icloud.com`, además de dominios propios como `empresa.com.bo`
+o institucionales. La lista es ilustrativa. El código de registro confirma
+que el cliente tiene acceso al buzón.
+
+El país del número de WhatsApp viene marcado como Bolivia. El formulario
+muestra su prefijo y las longitudes nacionales de celular. Se escribe el
+número después del prefijo. Para Bolivia son ocho dígitos después de `+591`.
+
+Para entregar el código de registro al buzón del cliente, configura
+`MAIL_REGISTRATION_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`,
+`MAIL_USERNAME`, `MAIL_PASSWORD` y un `MAIL_FROM_ADDRESS` autorizado por tu
+proveedor. Usa los valores de conexión de ese proveedor y guarda las
+credenciales en el entorno local o en el gestor de secretos del servidor.
+Ejecuta `php artisan config:clear` y reinicia Laravel después de cambiar el
+transporte. Desde la pantalla de verificación se puede pedir otro código.
+El registro también utiliza `MAIL_MAILER` si ya apunta a un transporte de
+envío y `MAIL_REGISTRATION_MAILER` está vacío. Si solo está configurado
+`log`, la web informa que el envío aún no está disponible.
 
 En `/equipo/estadisticas`, Dirección consulta cobros confirmados, pedidos,
 unidades entregadas y productos más vendidos, con filtros de fechas y canal.
@@ -117,9 +141,9 @@ usa la IP de tu PC):
 flutter run --dart-define=API_MODE=live --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 ```
 
-Con `MAIL_MAILER=log`, los códigos de registro de clientes y los del segundo
-paso de la app se leen en `storage/logs/laravel.log`. Para que lleguen a la
-bandeja de correo, configura un transportador real en `MAIL_*`.
+Con `MAIL_MAILER=log`, los códigos del segundo paso de la app se leen en
+`storage/logs/laravel.log`. El registro web tiene su propia configuración de
+envío, descrita en «Correo y WhatsApp».
 
 La caja diaria se habilita al registrar el primer movimiento de cobro. Desde
 ese día, Isaí puede cerrar hoy o una fecha pendiente, incluso en cero. Los

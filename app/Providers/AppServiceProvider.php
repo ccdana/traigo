@@ -6,6 +6,7 @@ use App\Services\Media\CloudinaryImageStorage;
 use App\Services\Media\ImageStorage;
 use App\Services\Media\LocalImageStorage;
 use App\Services\Store\StoreSettings;
+use App\Support\WebAdminAccess;
 use App\View\Composers\StoreLayoutComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -54,8 +55,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('customer-login', function (Request $request) {
-            $email = $request->input('email');
-            $email = is_string($email) ? Str::lower(trim($email)) : '';
+            $login = $request->input('login', $request->input('email'));
+            if (WebAdminAccess::matchesLogin($login)) {
+                return Limit::perMinute(config('traigo.login.attempts_per_minute'))->by("direction:{$request->ip()}");
+            }
+            $email = is_string($login) ? Str::lower(trim($login)) : '';
 
             return [
                 Limit::perMinute(config('traigo.web.logins_per_minute'))->by("customer:{$email}|{$request->ip()}"),
@@ -65,8 +69,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('customer-register', fn (Request $request) => Limit::perHour(config('traigo.web.registrations_per_hour'))
             ->by("register:{$request->ip()}"));
         RateLimiter::for('customer-registration-verify', fn (Request $request) => Limit::perMinute(10)
-            ->by($request->ip()));
-        RateLimiter::for('staff-web-login', fn (Request $request) => Limit::perMinute(config('traigo.login.attempts_per_minute'))
             ->by($request->ip()));
         RateLimiter::for('password-link', fn (Request $request) => Limit::perMinute(config('traigo.web.password_links_per_minute'))
             ->by("password-link:{$request->ip()}"));

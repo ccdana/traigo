@@ -22,7 +22,7 @@
                         <x-field name="name" label="Nombre" :value="$account->name" required maxlength="80" autocomplete="given-name" />
                         <x-field name="lastname" label="Apellido" :value="$account->lastname" required maxlength="80" autocomplete="family-name" />
                     </div>
-                    <x-field name="phone" label="WhatsApp" type="tel" :value="$account->phone" required maxlength="20" autocomplete="tel" />
+                    <x-phone-field :value="$account->phone" :required="true" />
                     <x-field name="email" label="Correo" type="email" :value="$account->email" required maxlength="150" autocomplete="email" />
                     <x-field name="current_password" label="Contraseña actual (solo si cambias el correo)" type="password" autocomplete="current-password" />
                     <button type="submit" class="btn-primary">Guardar datos</button>

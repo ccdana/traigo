@@ -50,14 +50,17 @@ class CustomerAccountTest extends WebTestCase
     }
 
     #[Test]
-    public function mirar_la_tienda_y_armar_el_carrito_no_pide_cuenta(): void
+    public function abrir_el_carrito_pide_ingresar_y_recupera_los_productos_agregados(): void
     {
         $this->fillBag();
 
-        foreach (['/', '/categoria/macetas', '/producto/'.$this->product()->slug, '/por-mayor', '/carrito'] as $page) {
+        foreach (['/', '/categoria/macetas', '/producto/'.$this->product()->slug, '/por-mayor'] as $page) {
             $this->get($page)->assertOk()->assertSee('Ingresar');
         }
 
+        $this->get('/carrito')->assertRedirect('/ingresar');
+        $this->customer();
+        $this->post('/ingresar', ['login' => 'ana@correo.test', 'password' => self::PASSWORD])->assertRedirect('/carrito');
         $this->get('/carrito')->assertViewHas('units', 1);
     }
 
@@ -73,6 +76,60 @@ class CustomerAccountTest extends WebTestCase
         $this->post('/pago', [])->assertRedirect('/ingresar');
         $this->assertSame(0, Order::query()->count());
         $this->assertSame(0, $this->level($this->product())->reserved);
+    }
+
+    #[Test]
+    public function ingresar_usa_el_mismo_formulario_para_clientes_y_direccion(): void
+    {
+        Mail::fake();
+        $this->get('/')->assertDontSee('Administración');
+        $this->get('/ingresar')->assertSee('Correo o usuario')->assertSee('name="login"', false)
+            ->assertDontSee('Tipo de acceso');
+        $this->get('/equipo/ingresar')->assertRedirect('/ingresar');
+        $this->get('/carrito')->assertRedirect('/ingresar');
+        $this->from('/ingresar')->post('/ingresar', ['login' => 'JIM-01', 'password' => '1234'])->assertSessionHasErrors('login');
+        $this->from('/ingresar')->post('/ingresar', ['login' => 'DIR-08', 'password' => '9999'])->assertSessionHasErrors('login');
+        $this->assertGuest('web');
+        $this->post('/ingresar', ['login' => 'dir-08', 'password' => '1234'])->assertRedirect('/equipo/estadisticas');
+        $this->assertAuthenticatedAs($this->member('DIR-08'), 'web');
+        $this->assertGuest('customer');
+        Mail::assertNothingOutgoing();
+    }
+
+    #[Test]
+    public function valida_el_celular_segun_el_pais_y_exige_un_correo_con_dominio(): void
+    {
+        Mail::fake();
+        $this->register(['phone_country' => 'PE', 'phone' => '91234567', 'email' => 'texto-plano'])
+            ->assertSessionHasErrors(['phone', 'email']);
+        $this->register(['phone_country' => 'PE', 'phone' => '91234-5678', 'email' => 'ana@correo'])
+            ->assertSessionHasErrors(['phone', 'email']);
+        $this->signIn('ana@correo')->assertSessionHasErrors('email');
+        $this->post('/olvide-mi-clave', ['email' => 'texto'])->assertSessionHasErrors('email');
+        Mail::assertNothingSent();
+
+        $this->register(['phone_country' => 'PE', 'phone' => '912345678', 'email' => 'ana+ventas@empresa.com.bo'])
+            ->assertRedirect('/registro/verificar');
+        $code = Mail::sent(CustomerRegistrationCodeMail::class)->sole()->code;
+        $this->post('/registro/verificar', ['code' => $code])->assertRedirect('/');
+        $this->assertDatabaseHas('users', ['email' => 'ana+ventas@empresa.com.bo', 'phone' => '+51912345678']);
+    }
+
+    #[Test]
+    public function el_registro_requiere_un_transporte_de_correo_y_respeta_el_destinatario(): void
+    {
+        config(['mail.default' => 'log', 'mail.registration_mailer' => null]);
+        Mail::fake();
+
+        $this->register()->assertRedirect('/registro')->assertSessionHasErrors('email');
+        $this->get('/registro/verificar')->assertRedirect('/registro');
+        Mail::assertNothingOutgoing();
+
+        config(['mail.registration_mailer' => 'smtp']);
+        $this->register()->assertRedirect('/registro/verificar');
+        $this->get('/registro/verificar')->assertOk()->assertSee('Revisa el buzón de')->assertSee('ana@correo.test');
+        Mail::assertSent(CustomerRegistrationCodeMail::class, fn ($mail) => $mail->hasTo('ana@correo.test'));
+        $this->assertDatabaseMissing('users', ['email' => 'ana@correo.test']);
     }
 
     #[Test]
@@ -228,6 +285,8 @@ class CustomerAccountTest extends WebTestCase
         $this->post('/salir')->assertRedirect('/');
 
         $this->assertGuest('customer');
+        $this->get('/carrito')->assertRedirect('/ingresar');
+        $this->signIn('ana@correo.test')->assertRedirect('/carrito');
         $this->get('/carrito')->assertSee('Tu carrito está vacío.');
     }
 

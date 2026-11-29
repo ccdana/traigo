@@ -85,7 +85,7 @@ Route::name('store.')->group(function () {
 
     Route::redirect('bolsa', '/carrito', 301);
     Route::controller(BagController::class)->prefix('carrito')->name('bag.')->group(function () {
-        Route::get('', 'show')->name('show');
+        Route::get('', 'show')->middleware(['auth:customer', 'customer.account', 'auth.session'])->name('show');
         Route::post('', 'store')->name('store');
         Route::patch('{product}', 'update')->name('update')->whereUuid('product');
         Route::delete('{product}', 'destroy')->name('destroy')->whereUuid('product');
@@ -95,7 +95,6 @@ Route::name('store.')->group(function () {
 Route::prefix('equipo')->name('staff.')->group(function () {
     Route::controller(LoginController::class)->group(function () {
         Route::get('ingresar', 'create')->name('login');
-        Route::post('ingresar', 'store')->middleware('throttle:staff-web-login')->name('login.store');
     });
     Route::redirect('verificar', '/equipo/ingresar');
 

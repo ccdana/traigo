@@ -16,6 +16,8 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'registration_mailer' => env('MAIL_REGISTRATION_MAILER'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

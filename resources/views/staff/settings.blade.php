@@ -7,7 +7,7 @@
         <form method="POST" action="{{ route('staff.settings.update') }}" class="space-y-4 bg-white p-5">
             @csrf @method('PATCH')
             <h2 class="text-xl">Datos de la tienda</h2>
-            <x-field name="store_whatsapp" label="WhatsApp (con código de país)" :value="$values['store_whatsapp'] ?? null" placeholder="+591 70000000" />
+            <x-phone-field name="store_whatsapp" label="WhatsApp de la tienda" :value="$values['store_whatsapp'] ?? null" />
             <x-field name="store_tiktok" label="Usuario de TikTok" :value="$values['store_tiktok'] ?? null" />
             <x-field name="pickup_address" label="Dirección del punto de recojo" :value="$values['pickup_address'] ?? null" />
             <x-field name="delivery_fee_note" label="Costo del delivery (texto)" :value="$values['delivery_fee_note'] ?? null" />

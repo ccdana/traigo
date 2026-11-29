@@ -1,4 +1,5 @@
 import './interface.js';
+import './contact-fields.js';
 
 /*
  * Mejoras sobre páginas que ya funcionan sin JavaScript: la cuenta regresiva,

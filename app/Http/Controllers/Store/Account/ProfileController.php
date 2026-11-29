@@ -22,7 +22,7 @@ class ProfileController extends Controller
 
     public function update(CustomerDataRequest $request): RedirectResponse
     {
-        $this->accounts->updateData($request->user(), $request->validated());
+        $this->accounts->updateData($request->user(), $request->contactData());
 
         return back()->with('status', 'Tus datos se guardaron.');
     }

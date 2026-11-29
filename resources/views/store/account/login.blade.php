@@ -2,12 +2,12 @@
     <div class="wrap py-8">
         <div class="mx-auto max-w-sm">
             <h1 class="text-4xl">Ingresa</h1>
-            <p class="mt-1 text-sm text-muted">Necesitas tu cuenta para comprar y ver tus pedidos.</p>
+            <p class="mt-1 text-sm text-muted">Usa el correo de tu cuenta o tu usuario de Dirección.</p>
             <x-flash class="mt-4" />
 
             <form method="POST" action="{{ route('store.login.store') }}" data-once class="mt-6 space-y-4">
                 @csrf
-                <x-field name="email" label="Correo" type="email" required maxlength="150" autocomplete="email" />
+                <x-field name="login" label="Correo o usuario" required maxlength="150" autocomplete="username" autocapitalize="none" spellcheck="false" />
                 <x-field name="password" label="Contraseña" type="password" required autocomplete="current-password" />
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-4 accent-brand">
