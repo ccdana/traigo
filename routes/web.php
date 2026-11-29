@@ -61,7 +61,7 @@ Route::name('store.')->group(function () {
     // Comprar y ver pedidos pide cuenta. «auth.session» cierra las demás
     // sesiones al cambiar la contraseña, y «actor» anota quién hace el cambio.
     Route::middleware(['auth:customer', 'customer.account', 'auth.session', 'actor'])->group(function () {
-        Route::get('delivery/buscar', DeliverySearchController::class)->middleware('throttle:10,1')->name('delivery.search');
+        Route::get('delivery/buscar', DeliverySearchController::class)->middleware('throttle:20,1')->name('delivery.search');
         Route::controller(CheckoutController::class)->prefix('pago')->name('checkout.')->group(function () {
             Route::get('', 'create')->name('create');
             Route::post('', 'store')->middleware('throttle:checkout')->name('store');

@@ -39,10 +39,11 @@
                         @endforeach
                     </div>
                     <div class="mt-4" data-delivery-address>
-                        <label for="address" class="block text-sm font-medium">Dirección de entrega</label>
-                        <input id="address" name="address" value="{{ old('address', $lastAddress) }}" maxlength="300" autocomplete="street-address" class="field mt-1" @error('address') aria-invalid="true" aria-describedby="address-error" @enderror>
-                        @error('address')<p class="mt-1 text-sm text-danger" id="address-error">{{ $message }}</p>@enderror
                         <x-store.delivery-map :last-location="$lastLocation" />
+                        <label for="address" class="mt-4 block text-sm font-medium">Dirección de entrega</label>
+                        <input id="address" name="address" value="{{ old('address', $lastAddress) }}" maxlength="300" autocomplete="street-address" placeholder="Calle, número y zona de la entrega" class="field mt-1" aria-describedby="address-map-hint @error('address') address-error @enderror" @error('address') aria-invalid="true" @enderror>
+                        <p id="address-map-hint" class="mt-1 text-xs text-muted">Confirma la calle y el número de la puerta que marcaste en el mapa.</p>
+                        @error('address')<p class="mt-1 text-sm text-danger" id="address-error">{{ $message }}</p>@enderror
                         <label for="reference" class="mt-4 block text-sm font-medium">Referencia para encontrar la puerta (opcional)</label>
                         <input id="reference" name="reference" value="{{ old('reference', $lastLocation?->reference) }}" maxlength="300" placeholder="Color de la puerta, piso o un lugar cercano" class="field mt-1">
                         <p class="mt-2 text-xs text-muted">El delivery se coordina por WhatsApp. {{ $deliveryNote ? "Costo de envío: {$deliveryNote}." : 'El costo de envío se confirma aparte.' }}</p>

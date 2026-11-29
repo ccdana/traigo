@@ -103,7 +103,7 @@
             <div>
                 <h2 class="eyebrow mb-3 text-white/70">Pago</h2>
                 <ul class="space-y-1.5 text-sm">
-                    <li><a class="hover:underline" href="{{ route('store.home') }}#como-comprar">QR bancario</a></li>
+                    <li>QR bancario</li>
                 </ul>
             </div>
         </div>

@@ -1,15 +1,20 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { mountDeliverySearch } from './delivery-search.js';
 
 export function deliveryMap(root) {
     const canvas = root.querySelector('[data-map-canvas]');
     const status = root.querySelector('[data-map-status]');
     const lat = root.querySelector('[name="latitude"]');
     const lng = root.querySelector('[name="longitude"]');
-    const address = root.closest('[data-delivery-address]').querySelector('[name="address"]');
-    const results = root.querySelector('[data-map-results]');
-    const search = root.querySelector('[data-map-search]');
+    const delivery = root.closest('[data-delivery-address]');
+    const address = delivery.querySelector('[name="address"]');
     const locate = root.querySelector('[data-map-locate]');
+    const locateLabel = root.querySelector('[data-map-locate-label]');
+    let marker;
+    let accuracyCircle;
+    let locating = false;
+    let pointRevision = 0;
     const hasPoint = () => lat.value !== '' && lng.value !== '' && lat.validity.valid && lng.validity.valid;
     const start = hasPoint() ? [Number(lat.value), Number(lng.value)] : [Number(root.dataset.lat), Number(root.dataset.lng)];
     const map = L.map(canvas, { scrollWheelZoom: false }).setView(start, hasPoint() ? 17 : Number(root.dataset.zoom));
@@ -19,13 +24,39 @@ export function deliveryMap(root) {
     attribution.target = '_blank';
     attribution.rel = 'noopener noreferrer';
     L.tileLayer(root.dataset.tiles, { maxZoom: 19, attribution: attribution.outerHTML }).addTo(map)
-        .once('tileerror', () => { status.textContent = 'No se pudo cargar una parte del mapa. Revisa tu conexión o ingresa las coordenadas.'; });
+        .once('tileerror', () => {
+            if (!hasPoint() && !locating) announce('Parte del mapa no cargó. Puedes buscar una dirección o ingresar las coordenadas.', 'error');
+        });
     const icon = L.divIcon({
         className: 'delivery-marker', iconSize: [32, 42], iconAnchor: [16, 42],
         html: '<svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C13 36 1 24 1 16a15 15 0 0 1 30 0c0 8-12 20-15 25Z" fill="#5b12f5" stroke="white" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="white"/></svg>',
     });
-    let marker;
-    const choose = (point, pan = false) => {
+    function announce(text, state = '') {
+        status.textContent = text;
+        status.dataset.state = state;
+    }
+
+    const cancelSearch = mountDeliverySearch(root, {
+        onEdit: () => { pointRevision++; },
+        onSelect: point => {
+            address.value = point.label.slice(0, 300);
+            choose(L.latLng(point.latitude, point.longitude), true);
+        },
+    });
+
+    function showAccuracy(point, accuracy) {
+        accuracyCircle?.remove();
+        accuracyCircle = L.circle(point, {
+            radius: accuracy, color: '#5f11fa', fillOpacity: .10, weight: 1.5, interactive: false,
+        }).addTo(map);
+        map.fitBounds(accuracyCircle.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
+    }
+
+    function choose(point, pan = false, accuracy = 0) {
+        pointRevision++;
+        cancelSearch();
+        accuracyCircle?.remove();
+        accuracyCircle = null;
         point = point.wrap();
         lat.value = point.lat.toFixed(7);
         lng.value = point.lng.toFixed(7);
@@ -33,68 +64,87 @@ export function deliveryMap(root) {
             marker = L.marker(point, { icon, draggable: true, alt: 'Punto de entrega; arrastra para ajustar' }).addTo(map);
             marker.on('dragend', () => choose(marker.getLatLng()));
         } else marker.setLatLng(point);
-        if (pan) map.setView(point, 17);
-        status.textContent = 'Punto de entrega seleccionado. Puedes mover el marcador para ajustarlo.';
-    };
-    map.on('click', (event) => choose(event.latlng));
+        if (accuracy > 25) showAccuracy(point, accuracy);
+        else if (pan) map.setView(point, 17, { animate: false });
+
+        if (accuracy > 0) {
+            announce(`Ubicación aproximada (${Math.round(accuracy)} m de precisión). Ajusta el marcador hasta tu puerta.`, 'selected');
+        } else {
+            announce('Punto de entrega marcado. Confirma que coincida con tu dirección.', 'selected');
+        }
+    }
+
+    map.on('click', event => choose(event.latlng));
     if (hasPoint()) choose(L.latLng(start));
-    root.querySelector('[data-map-center]').addEventListener('click', () => choose(map.getCenter()));
     for (const input of [lat, lng]) input.addEventListener('change', () => {
         if (hasPoint()) choose(L.latLng(Number(lat.value), Number(lng.value)), true);
     });
-    address.addEventListener('input', () => {
-        lat.value = '';
-        lng.value = '';
-        if (marker) { map.removeLayer(marker); marker = null; }
-        results.hidden = true;
-        status.textContent = 'Cambiaste la dirección. Marca o busca nuevamente el punto de entrega.';
-    });
-    search.addEventListener('click', async () => {
-        const query = address.value.trim();
-        if (query.length < 3) { status.textContent = 'Escribe al menos tres caracteres de la calle o zona.'; address.focus(); return; }
-        search.disabled = true;
-        results.hidden = true;
-        status.textContent = 'Buscando dirección…';
-        try {
-            const url = new URL(root.dataset.searchUrl, window.location.origin);
-            url.searchParams.set('q', query);
-            const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: AbortSignal.timeout(12000) });
-            const body = await response.json();
-            if (!response.ok) throw new Error(body.message || 'No pudimos buscar. Marca el punto directamente en el mapa.');
-            // Una respuesta antigua no debe reemplazar lo que la persona acaba de escribir.
-            if (address.value.trim() !== query) return;
-            results.replaceChildren();
-            for (const point of body.data) {
-                const li = document.createElement('li');
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'block w-full cursor-pointer p-3 text-left text-sm hover:bg-soft';
-                button.textContent = point.label;
-                button.addEventListener('click', () => {
-                    address.value = point.label.slice(0, 300);
-                    choose(L.latLng(point.latitude, point.longitude), true);
-                    results.hidden = true;
-                });
-                li.append(button);
-                results.append(li);
-            }
-            results.hidden = body.data.length === 0;
-            status.textContent = body.data.length ? 'Elige un resultado y ajusta el marcador hasta tu puerta.' : 'No encontramos esa dirección. Marca el punto directamente en el mapa.';
-        } catch (error) { status.textContent = error.name === 'TimeoutError' ? 'La búsqueda tardó demasiado. Marca el punto en el mapa.' : error.message; }
-        finally { search.disabled = false; }
-    });
+
     locate.addEventListener('click', () => {
-        if (!navigator.geolocation) { status.textContent = 'Este navegador no permite obtener tu ubicación. Marca el punto en el mapa.'; return; }
+        if (locating) return;
+        cancelSearch();
+        if (!window.isSecureContext) {
+            announce('La ubicación del dispositivo requiere HTTPS. En esta página puedes buscar o marcar el punto en el mapa.', 'error');
+            return;
+        }
+        if (!navigator.geolocation) {
+            announce('Este navegador no ofrece acceso a tu ubicación. Puedes buscar o marcar el punto en el mapa.', 'error');
+            return;
+        }
+
+        const revision = pointRevision;
+        locating = true;
         locate.disabled = true;
-        status.textContent = 'Obteniendo tu ubicación…';
-        navigator.geolocation.getCurrentPosition((position) => {
-            choose(L.latLng(position.coords.latitude, position.coords.longitude), true);
-            status.textContent = 'Ubicación aproximada seleccionada. Comprueba que el marcador esté en tu puerta.';
-            locate.disabled = false;
-        }, () => {
-            status.textContent = 'No pudimos obtener tu ubicación. Puedes buscar la dirección o marcar el punto.';
-            locate.disabled = false;
-        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+        locateLabel.textContent = 'Ubicándote…';
+        announce('Buscando tu ubicación. Si el navegador te pregunta, elige Permitir.');
+
+        function finish() {
+            locating = false;
+            locate.disabled = delivery.hidden;
+            locateLabel.textContent = 'Usar mi ubicación';
+            return !delivery.hidden && revision === pointRevision;
+        }
+
+        function usePosition({ coords }) {
+            if (!finish()) return;
+            const point = L.latLng(coords.latitude, coords.longitude);
+            if (coords.accuracy > 1500) {
+                if (!hasPoint()) showAccuracy(point, coords.accuracy);
+                announce('La señal es demasiado imprecisa para marcar la entrega. Acerca el mapa o busca tu dirección.', 'error');
+                return;
+            }
+            choose(point, true, coords.accuracy);
+        }
+
+        function unavailable(error) {
+            if (!finish()) return;
+            const reason = {
+                1: 'El permiso de ubicación está bloqueado. Permítelo en los ajustes del sitio y vuelve a intentar.',
+                2: 'Tu dispositivo no pudo calcular la ubicación. Revisa que la ubicación del sistema esté activada.',
+                3: 'El navegador tardó demasiado en localizarte. Comprueba tu conexión y vuelve a intentar.',
+            }[error.code] || 'Tu dispositivo no pudo compartir la ubicación.';
+            announce(`${reason} También puedes buscar o marcar el punto.`, 'error');
+        }
+
+        function refine(firstPosition = null) {
+            if (delivery.hidden || revision !== pointRevision) { finish(); return; }
+            announce('Buscando una ubicación más precisa…');
+            navigator.geolocation.getCurrentPosition(
+                next => usePosition(!firstPosition || next.coords.accuracy < firstPosition.coords.accuracy ? next : firstPosition),
+                error => firstPosition && error.code !== 1 ? usePosition(firstPosition) : unavailable(error),
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+            );
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            position => position.coords.accuracy > 200 ? refine(position) : usePosition(position),
+            error => error.code === 1 ? unavailable(error) : refine(),
+            { enableHighAccuracy: false, timeout: 6500, maximumAge: 60000 },
+        );
     });
-    return () => map.invalidateSize();
+
+    return () => {
+        locate.disabled = locating;
+        map.invalidateSize();
+    };
 }

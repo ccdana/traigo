@@ -85,11 +85,15 @@ function delivery(element) {
     update();
     element.closest('form').addEventListener('submit', (event) => {
         if (address.hidden || !mapRoot) return;
-        const missing = ['latitude', 'longitude'].some((name) => !mapRoot.querySelector(`[name="${name}"]`).value);
+        const missing = ['latitude', 'longitude'].some(name => {
+            const field = mapRoot.querySelector(`[name="${name}"]`);
+            return field.value === '' || !field.validity.valid;
+        });
         if (missing) {
             event.preventDefault();
             const status = mapRoot.querySelector('[data-map-status]');
             status.textContent = 'Marca el punto de entrega antes de confirmar el pedido.';
+            status.dataset.state = 'error';
             status.focus({ preventScroll: true });
             mapRoot.scrollIntoView({ block: 'center', behavior: 'auto' });
         }

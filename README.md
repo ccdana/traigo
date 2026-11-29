@@ -103,10 +103,13 @@ pedido y a Dirección; la app conserva sus permisos de consulta de pedidos.
 Los pedidos anteriores sin ubicación siguen siendo consultables.
 
 Después de actualizar, ejecuta `php artisan migrate` y `npm run build`.
-El mapa usa Leaflet y teselas de OpenStreetMap; la búsqueda explícita usa
-Photon, con caché y límites. Requieren conexión a internet. La ubicación del
-dispositivo solo se solicita al pulsar el botón y requiere HTTPS (o localhost).
-Si un proveedor falla, se puede introducir el punto mediante coordenadas.
+El mapa usa Leaflet y teselas de OpenStreetMap. La búsqueda ofrece sugerencias
+de Photon al dejar de escribir, con caché y límites sobre las consultas.
+La ubicación del dispositivo se solicita al pulsar el botón y requiere que
+el sitio tenga permiso y esté en HTTPS o en localhost. Para probar desde otro
+dispositivo mediante la IP local, abre la tienda con HTTPS para usar esa
+opción. Si la precisión es baja o falla un proveedor, el punto se puede
+marcar manualmente o ingresar mediante coordenadas.
 `config/delivery-map.php` permite sustituir los proveedores con
 `DELIVERY_MAP_TILES_URL`, `DELIVERY_MAP_ATTRIBUTION`,
 `DELIVERY_MAP_ATTRIBUTION_URL` y `DELIVERY_MAP_SEARCH_URL`.
