@@ -177,13 +177,13 @@ class InventoryTest extends CampaignTestCase
     }
 
     #[Test]
-    public function jime_mira_los_conteos_pero_no_mueve_el_stock(): void
+    public function jimena_y_miguel_miran_conteos_y_almacen_mueve_el_stock(): void
     {
-        $this->api('JIM-01')->postJson('/api/v1/inventory/movements', [])->assertForbidden();
-        $this->api('JIM-01')->postJson('/api/v1/inventory/counts', [])->assertForbidden();
-
-        foreach (['ALI-04', 'DIR-08'] as $code) {
-            $this->api($code)->getJson('/api/v1/inventory/counts')->assertForbidden();
+        foreach (['JIM-01', 'DIR-08'] as $code) {
+            $this->api($code)->getJson('/api/v1/inventory/counts')->assertOk();
+            $this->api($code)->postJson('/api/v1/inventory/movements', [])->assertForbidden();
+            $this->api($code)->postJson('/api/v1/inventory/counts', [])->assertForbidden();
         }
+        $this->api('ALI-04')->getJson('/api/v1/inventory/counts')->assertForbidden();
     }
 }

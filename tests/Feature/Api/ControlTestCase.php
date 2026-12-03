@@ -124,7 +124,7 @@ abstract class ControlTestCase extends CampaignTestCase
     }
 
     /** @param  array<string, string>  $closePending  código → motivo */
-    protected function sendWeek(int $week = 1, array $closePending = [], bool $duplicates = true): TestResponse
+    protected function sendWeek(int $week = 1, array $closePending = [], bool $duplicates = true, string $code = 'JIM-01'): TestResponse
     {
         return $this->act("weekly-closing/{$week}/send", [
             'duplicates_cleared' => $duplicates,
@@ -133,7 +133,7 @@ abstract class ControlTestCase extends CampaignTestCase
                 ->values()
                 ->all(),
             'observations' => null,
-        ]);
+        ], $code);
     }
 
     /** Dirección autoriza el cierre enviado. */

@@ -153,7 +153,9 @@ final class AuditHistory
                 'promotion_approved' => "Autorizó la promoción «{$new['name']}»",
                 default => "No aprobó la promoción «{$new['name']}»: {$new['note']}",
             },
-            'settings' => "Cambió la configuración «{$log->entity_id}»",
+            'settings' => $log->entity_id === 'payment_qr_url'
+                ? (($new['value'] ?? null) === null ? 'Retiró el QR de cobros' : 'Publicó el QR de cobros')
+                : "Cambió la configuración «{$log->entity_id}»",
             default => 'Cambió '.(self::TABLES[$log->entity_type] ?? $log->entity_type),
         };
     }

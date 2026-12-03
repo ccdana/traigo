@@ -66,18 +66,18 @@ class ControlReviewTest extends ControlTestCase
     }
 
     #[Test]
-    public function direccion_ve_el_resumen_y_solo_revisa_cobros_qr_internos(): void
+    public function miguel_tambien_ve_el_panel_y_revisa_todos_los_cobros(): void
     {
         $this->control('summary', 'DIR-08')->assertOk();
         $this->control('compliance', 'DIR-08')->assertOk();
         $this->control('bonus', 'DIR-08')->assertOk();
         $this->control('commissions', 'DIR-08')->assertOk();
         $transfer = $this->proofSale('transfer');
-        $this->control('pending?type=payment', 'DIR-08')->assertOk()->assertJsonPath('data', []);
-        $this->control("payments/{$transfer['payment']}", 'DIR-08')->assertForbidden();
+        $this->control('pending?type=payment', 'DIR-08')->assertOk()->assertJsonPath('data.0.id', $transfer['payment']);
+        $this->control("payments/{$transfer['payment']}", 'DIR-08')->assertOk();
 
         foreach (['pending', 'weekly-closing', 'orders', 'deliverables'] as $path) {
-            $this->control($path, 'DIR-08')->assertForbidden();
+            $this->control($path, 'DIR-08')->assertOk();
         }
 
         foreach (['ALI-04', 'ISA-03'] as $code) {
@@ -93,9 +93,7 @@ class ControlReviewTest extends ControlTestCase
 
         $this->control('pending?type=payment', 'DIR-08')->assertOk()
             ->assertJsonPath('data.0.id', $proof['payment']);
-        $this->control('pending?type=payment')->assertOk()->assertJsonPath('data', []);
-        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true])
-            ->assertForbidden();
+        $this->control('pending?type=payment')->assertOk()->assertJsonPath('data.0.id', $proof['payment']);
         $this->control("payments/{$proof['payment']}", 'DIR-08')
             ->assertOk()
             ->assertJsonPath('data.order.seller_name', 'Alison')
@@ -107,12 +105,12 @@ class ControlReviewTest extends ControlTestCase
 
         $submitted = DB::table('payments')->where('id_payment', $proof['payment'])->value('submitted_at');
         $this->travel(2)->hours();
-        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true], 'DIR-08')
+        $this->act("payments/{$proof['payment']}/confirm", ['amount_matches' => true, 'destination_ok' => true])
             ->assertOk()
             ->assertJsonPath('data.status', 'confirmed');
 
         $payment = DB::table('payments')->where('id_payment', $proof['payment'])->first();
-        $this->assertSame($this->member('DIR-08')->getKey(), $payment->reviewed_by);
+        $this->assertSame($this->member('JIM-01')->getKey(), $payment->reviewed_by);
         $this->assertSame($submitted, $payment->received_at);
         $this->assertSame($submitted, DB::table('v_commission_sources')->where('order_id', $proof['order'])->value('earned_at'));
         $this->assertDatabaseHas('v_commission_sources', ['order_id' => $proof['order'], 'status' => 'earned']);

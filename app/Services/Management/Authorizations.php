@@ -8,6 +8,13 @@ use App\Support\Dates;
 /** La bandeja de Dirección: todos los tipos juntos, lo más antiguo primero. */
 final class Authorizations
 {
+    public static function ownRequestMessage(?string $author): ?string
+    {
+        return $author !== null && $author === auth()->id()
+            ? 'La otra persona debe autorizar lo que enviaste.'
+            : null;
+    }
+
     public const KINDS = [
         'weekly_bonus' => WeeklyBonusAuthorization::class,
         'commissions' => CommissionAuthorization::class,

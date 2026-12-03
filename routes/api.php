@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Control;
 use App\Http\Controllers\Api\V1\DispatchController;
 use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\StorePaymentQrController;
 use App\Http\Controllers\Api\V1\SubmissionController;
 use App\Http\Controllers\Api\V1\TeamController;
 use Illuminate\Support\Facades\Route;
@@ -70,13 +71,16 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
         Route::post('inventory/movements', [InventoryController::class, 'movement']);
         Route::post('inventory/counts', [InventoryController::class, 'storeCount']);
     });
-    // Jime también ve los conteos (sin ajustar).
-    Route::get('inventory/counts', [InventoryController::class, 'counts'])->middleware('role:warehouse,control');
+    Route::get('inventory/counts', [InventoryController::class, 'counts'])->middleware('role:warehouse,control,management');
 
-    // El panel de Jime. Dirección ve el resumen, el cumplimiento, el bono, las
-    // comisiones, los precios, el historial y los reportes.
-    Route::prefix('control')->group(function () {
-        Route::middleware('role:control,management')->group(function () {
+    Route::middleware('role:control,management')->group(function () {
+        Route::controller(StorePaymentQrController::class)->prefix('control/store/payment-qr')->group(function () {
+            Route::get('', 'show');
+            Route::post('', 'store');
+            Route::delete('', 'destroy');
+        });
+
+        Route::prefix('control')->group(function () {
             Route::get('summary', [Control\DashboardController::class, 'summary']);
             Route::get('compliance', [Control\DashboardController::class, 'compliance']);
             Route::get('bonus', [Control\ClosingController::class, 'bonus']);
@@ -91,9 +95,6 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
                 Route::post('confirm', 'confirm')->whereUuid('payment');
                 Route::post('reject', 'reject')->whereUuid('payment');
             });
-        });
-
-        Route::middleware('role:control')->group(function () {
             Route::post('products/{product}/price-changes', [Control\ProductController::class, 'propose'])
                 ->whereUuid('product');
             Route::get('system-status', [Control\HistoryController::class, 'status']);
@@ -140,12 +141,7 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
                 Route::post('paid', 'paid')->where('month', '\d{4}-(0[1-9]|1[0-2])');
             });
         });
-    });
-
-    // Dirección autoriza o devuelve.
-    Route::middleware('role:management')->controller(AuthorizationController::class)
-        ->prefix('management/authorizations')
-        ->group(function () {
+        Route::controller(AuthorizationController::class)->prefix('management/authorizations')->group(function () {
             // El id es el número de semana, el mes (2026-12) o un UUID.
             $where = ['type' => 'weekly_bonus|commissions|price_change|promotion', 'id' => '[0-9a-f-]{1,36}'];
 
@@ -154,6 +150,7 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
             Route::post('{type}/{id}/approve', 'approve')->where($where);
             Route::post('{type}/{id}/return', 'sendBack')->where($where);
         });
+    });
 
     // El equipo consulta sus propios pedidos. Control y Dirección supervisan.
     Route::controller(OrderController::class)->group(function () {

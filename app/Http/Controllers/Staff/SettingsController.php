@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
-use App\Services\Media\ImageStorage;
+use App\Services\Store\PaymentQr;
 use App\Services\Store\SettingsEditor;
 use App\Support\WebPhone;
 use Illuminate\Contracts\View\View;
@@ -51,29 +51,20 @@ class SettingsController extends Controller
     /**
      * Quien cambie el QR redirige el dinero: requiere el rol de Dirección y queda en el historial.
      */
-    public function paymentQr(Request $request, ImageStorage $storage): RedirectResponse
+    public function paymentQr(Request $request, PaymentQr $qr): RedirectResponse
     {
         abort_unless($request->user()->role->canAuthorize(), 403);
 
-        $request->validate(
-            ['qr' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
-            [],
-            ['qr' => 'la imagen del QR'],
-        );
-
-        // La anterior no se borra: queda como respaldo de lo que estuvo publicado.
-        $this->settings->save($request->user(), [
-            'payment_qr_url' => $storage->store($request->file('qr'), 'qr')['url'],
-        ]);
+        $qr->upload($request);
 
         return back()->with('status', 'QR actualizado. Pruébalo escaneándolo antes de recibir pedidos.');
     }
 
-    public function removePaymentQr(Request $request): RedirectResponse
+    public function removePaymentQr(Request $request, PaymentQr $qr): RedirectResponse
     {
         abort_unless($request->user()->role->canAuthorize(), 403);
 
-        $this->settings->save($request->user(), ['payment_qr_url' => null]);
+        $qr->remove($request->user());
 
         return back()->with('status', 'QR quitado: la tienda dejó de recibir pedidos en línea.');
     }

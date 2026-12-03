@@ -76,7 +76,7 @@ class PriceTest extends ControlTestCase
             ->assertJsonPath('message', 'El precio por mayor y su mínimo van juntos.');
         $this->propose(['price_wholesale' => '80', 'wholesale_min_qty' => 12])->assertCreated();
 
-        $this->act('products/'.$this->product('8107')->getKey().'/price-changes', ['cost' => '1'], 'DIR-08')
+        $this->act('products/'.$this->product('8107')->getKey().'/price-changes', ['cost' => '1'], 'ALI-04')
             ->assertForbidden();
     }
 }

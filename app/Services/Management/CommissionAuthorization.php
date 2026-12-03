@@ -31,6 +31,8 @@ class CommissionAuthorization implements AuthorizationKind
             $month['members'],
         ));
         $includesOwn = $this->includesSeller($row->id_commission_settlement, auth()->id());
+        $blocked = Authorizations::ownRequestMessage($row->sent_by)
+            ?? ($includesOwn ? 'Otra persona debe autorizar esta liquidación porque incluye tus comisiones.' : null);
 
         return [
             ...$this->item($row),
@@ -44,8 +46,8 @@ class CommissionAuthorization implements AuthorizationKind
                 $adjustments === 0 ? null : 'Devoluciones descontadas: '.Money::display($adjustments),
             ])),
             'changes' => [],
-            'can_approve' => ! $includesOwn,
-            'blocked_reason' => $includesOwn ? 'Otra cuenta de Dirección debe autorizar esta liquidación porque incluye tus comisiones.' : null,
+            'can_approve' => $blocked === null,
+            'blocked_reason' => $blocked,
         ];
     }
 
@@ -58,7 +60,7 @@ class CommissionAuthorization implements AuthorizationKind
                 throw ApiException::conflict('own_record', 'Nadie autoriza lo que envió.');
             }
             if ($this->includesSeller($settlement->id_commission_settlement, $direction->getKey())) {
-                throw ApiException::conflict('own_record', 'Otra cuenta de Dirección debe autorizar esta liquidación porque incluye tus comisiones.');
+                throw ApiException::conflict('own_record', 'Otra persona debe autorizar esta liquidación porque incluye tus comisiones.');
             }
 
             $this->update($settlement, [

@@ -46,8 +46,27 @@ class AuthorizationTest extends ControlTestCase
                 'requested_at' => '2026-12-07T10:00:00-04:00', 'amount' => '1050.00',
             ]);
 
-        $this->management(code: 'JIM-01')->assertForbidden();
-        $this->decide('weekly_bonus/1/approve', code: 'JIM-01')->assertForbidden();
+        $this->management(code: 'JIM-01')->assertOk()->assertJsonCount(2, 'data');
+        $this->management('weekly_bonus/1', code: 'JIM-01')->assertOk()
+            ->assertJsonPath('data.can_approve', false);
+        $this->decide('weekly_bonus/1/approve', code: 'JIM-01')->assertConflict()
+            ->assertJsonPath('code', 'own_record');
+    }
+
+    #[Test]
+    public function miguel_envia_un_cierre_y_jimena_lo_autoriza(): void
+    {
+        $this->readyToClose(except: ['KIM-05']);
+        $this->sendWeek(closePending: ['KIM-05' => 'Faltan evidencias'], code: 'DIR-08')->assertOk();
+
+        $this->management('weekly_bonus/1')->assertOk()->assertJsonPath('data.can_approve', false);
+        $this->management('weekly_bonus/1', code: 'JIM-01')->assertOk()->assertJsonPath('data.can_approve', true);
+        $this->decide('weekly_bonus/1/approve', code: 'JIM-01')->assertNoContent();
+        $this->assertDatabaseHas('weekly_closings', [
+            'status' => 'authorized',
+            'sent_by' => $this->member('DIR-08')->getKey(),
+            'authorized_by' => $this->member('JIM-01')->getKey(),
+        ]);
     }
 
     #[Test]
@@ -117,7 +136,7 @@ class AuthorizationTest extends ControlTestCase
             ->assertJsonPath('data.amount', '1050.00')
             ->assertJsonPath('data.can_approve', false)
             ->assertJsonPath('data.blocked_reason', 'Desde el envío cambió lo cobrado de la semana (Bs 41.600 → Bs 0)'
-                .' y con eso lo que se paga. Devuélvelo para que Jime lo envíe otra vez.');
+                .' y con eso lo que se paga. Devuélvelo para que se envíe otra vez.');
         $this->decide('weekly_bonus/1/approve')->assertConflict()->assertJsonPath('code', 'collected_changed');
 
         $this->decide('weekly_bonus/1/return', ['reason' => 'Hubo una devolución'])->assertNoContent();

@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
  */
 class SettingsEditor
 {
+    public function __construct(private readonly StoreSettings $store) {}
+
     /** Los que se editan como texto; el QR de pago va aparte. */
     public const TEXT_KEYS = [
         'store_whatsapp', 'store_tiktok', 'pickup_address', 'delivery_fee_note',
@@ -40,10 +42,14 @@ class SettingsEditor
 
                 $row = ['value' => json_encode($value), 'updated_by' => $by->getKey(), 'updated_at' => now()];
 
-                if (DB::table('settings')->where('key', $key)->update($row) === 0) {
-                    DB::table('settings')->insert([...$row, 'key' => $key, 'is_public' => true]);
-                }
+                DB::table('settings')->upsert(
+                    [...$row, 'key' => $key, 'is_public' => true],
+                    ['key'],
+                    array_keys($row),
+                );
             }
         });
+
+        $this->store->forget();
     }
 }

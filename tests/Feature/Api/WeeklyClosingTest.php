@@ -205,11 +205,11 @@ class WeeklyClosingTest extends ControlTestCase
     }
 
     #[Test]
-    public function direccion_solo_mira(): void
+    public function las_validaciones_del_cierre_aplican_a_las_dos_cuentas(): void
     {
         $this->sendWeek()->assertConflict();
         $this->act('weekly-closing/1/send', ['duplicates_cleared' => true, 'close_pending' => []], 'DIR-08')
-            ->assertForbidden();
-        $this->act('bonus/1/members/'.$this->member('AIL-02')->getKey().'/paid', [], 'DIR-08')->assertForbidden();
+              ->assertConflict();
+        $this->act('bonus/1/members/'.$this->member('AIL-02')->getKey().'/paid', [], 'ALI-04')->assertForbidden();
     }
 }

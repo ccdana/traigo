@@ -140,6 +140,6 @@ class CommissionsTest extends ControlTestCase
 
         $this->act('commissions/2026-12/paid')->assertOk()->assertJsonPath('data.status', 'paid');
         $this->act('commissions/2026-12/paid')->assertJsonPath('message', 'Esa liquidación ya está pagada.');
-        $this->act('commissions/2026-12/send', [], 'DIR-08')->assertForbidden();
+        $this->act('commissions/2026-12/send', [], 'ALI-04')->assertForbidden();
     }
 }

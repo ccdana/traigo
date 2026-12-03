@@ -32,16 +32,16 @@ class WeeklyBonusAuthorization implements AuthorizationKind
     public function detail(string $id): array
     {
         $row = $this->sent()->where('w.number', $this->number($id))
-            ->first(['w.number', 'w.label', 'c.week_id', 'c.sent_at', 'c.observations', 'u.name as sender'])
+            ->first(['w.number', 'w.label', 'c.week_id', 'c.sent_at', 'c.sent_by', 'c.observations', 'u.name as sender'])
             ?? throw Authorizations::gone();
         $week = BonusWeek::query()->findOrFail($row->week_id);
         $bonus = WeekBonusData::of($week);
         $compliance = Compliance::members($week)->keyBy('user_id');
         $change = $this->collectedChange($week);
-        $blocked = $change['changes_payment']
+        $blocked = Authorizations::ownRequestMessage($row->sent_by) ?? ($change['changes_payment']
             ? "Desde el envío cambió lo cobrado de la semana ({$change['text']}) y con eso lo que se paga. "
-                .'Devuélvelo para que Jime lo envíe otra vez.'
-            : null;
+                .'Devuélvelo para que se envíe otra vez.'
+            : null);
 
         return [
             ...$this->item($row),
@@ -59,7 +59,7 @@ class WeeklyBonusAuthorization implements AuthorizationKind
                 'Cobros conciliados: '.WeeklyClosings::paymentsCheck($week)['detail'],
                 'KPI con evidencia revisada',
                 'Duplicados depurados',
-                filled($row->observations) ? "Observaciones de Jime: {$row->observations}" : null,
+                filled($row->observations) ? "Observaciones de {$row->sender}: {$row->observations}" : null,
                 $change['text'] !== null && ! $change['changes_payment']
                     ? "Desde el envío cambió lo cobrado ({$change['text']}); lo que se paga no cambia."
                     : null,
@@ -85,7 +85,7 @@ class WeeklyBonusAuthorization implements AuthorizationKind
             if ($change['changes_payment']) {
                 throw ApiException::conflict(
                     'collected_changed',
-                    "Desde el envío cambió lo cobrado ({$change['text']}) y con eso lo que se paga. Devuélvelo a Jime.",
+                    "Desde el envío cambió lo cobrado ({$change['text']}) y con eso lo que se paga. Devuélvelo para actualizarlo.",
                 );
             }
 

@@ -37,6 +37,8 @@ class PriceAuthorization implements AuthorizationKind
         $product = DB::table('products')->where('id_product', $row->product_id)->first();
         $changes = PriceChanges::requested($row);
         $problem = PriceChanges::problem($product, $changes);
+        $blocked = Authorizations::ownRequestMessage($row->requested_by)
+            ?? ($problem === null ? null : PriceChanges::outdated($problem));
         $checks = ['Las ventas ya registradas conservan su precio.'];
 
         if (isset($changes['commission_pct'])) {
@@ -48,7 +50,7 @@ class PriceAuthorization implements AuthorizationKind
         }
 
         if (filled($row->reason)) {
-            $checks[] = "Motivo de Jime: {$row->reason}";
+            $checks[] = "Motivo de {$row->requester}: {$row->reason}";
         }
 
         return [
@@ -61,8 +63,8 @@ class PriceAuthorization implements AuthorizationKind
                 'before' => $this->value($column, $product->{$column}),
                 'after' => $this->value($column, $changes[$column]),
             ], array_keys($changes))),
-            'can_approve' => $problem === null,
-            'blocked_reason' => $problem === null ? null : PriceChanges::outdated($problem),
+            'can_approve' => $blocked === null,
+            'blocked_reason' => $blocked,
         ];
     }
 

@@ -5,7 +5,6 @@ namespace App\Services\Control;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
-use App\Enums\UserRole;
 use App\Exceptions\ApiException;
 use App\Http\Resources\SaleOrder;
 use App\Models\Order;
@@ -32,7 +31,7 @@ class Payments
     {
         $payment = Payment::query()->find($paymentId) ?? throw self::missing();
         $order = Order::query()->with(['items', 'seller'])->findOrFail($payment->order_id);
-        self::authorize($reviewer, $order, $payment);
+        self::authorize($reviewer);
 
         return [
             'id' => $payment->getKey(),
@@ -149,7 +148,7 @@ class Payments
         $orderId = Payment::query()->whereKey($paymentId)->value('order_id') ?? throw self::missing();
         $order = Order::query()->lockForUpdate()->findOrFail($orderId);
         $payment = Payment::query()->lockForUpdate()->findOrFail($paymentId);
-        self::authorize($reviewer, $order, $payment);
+        self::authorize($reviewer);
 
         if ($payment->method === PaymentMethod::Cash) {
             throw ApiException::conflict('invalid_status', 'El efectivo se confirma al validar la caja del día.');
@@ -162,11 +161,9 @@ class Payments
         return [$order, $payment];
     }
 
-    private static function authorize(User $reviewer, Order $order, Payment $payment): void
+    private static function authorize(User $reviewer): void
     {
-        $internalQr = $order->origin !== 'web' && $payment->method === PaymentMethod::Qr;
-        $role = $internalQr ? UserRole::Management : UserRole::Control;
-        if ($reviewer->role !== $role) {
+        if (! $reviewer->role->canManageCatalog()) {
             throw ApiException::forbidden('Tu cuenta no puede revisar este comprobante.');
         }
     }

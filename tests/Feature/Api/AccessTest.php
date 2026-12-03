@@ -18,7 +18,7 @@ class AccessTest extends ControlTestCase
                 'id' => $this->member('AIL-02')->getKey(), 'code' => 'AIL-02', 'name' => 'Ailén',
                 'title' => 'Contenido y lives',
             ]);
-        $this->control('members', 'DIR-08')->assertForbidden();
+        $this->control('members', 'DIR-08')->assertOk()->assertJsonCount(6, 'data');
     }
 
     #[Test]
@@ -104,6 +104,6 @@ class AccessTest extends ControlTestCase
         $this->control('system-status')->assertJsonPath('data.last_backup_at', '2026-12-04T12:00:00-04:00');
         // Los respaldos no llenan el historial.
         $this->control('audit')->assertJsonPath('meta.total', 0);
-        $this->control('system-status', 'DIR-08')->assertForbidden();
+        $this->control('system-status', 'DIR-08')->assertOk();
     }
 }

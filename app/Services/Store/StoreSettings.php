@@ -16,6 +16,11 @@ class StoreSettings
     /** @var array<string, mixed>|null */
     private ?array $values = null;
 
+    public function forget(): void
+    {
+        $this->values = null;
+    }
+
     public function get(string $key): mixed
     {
         $this->values ??= DB::table('settings')

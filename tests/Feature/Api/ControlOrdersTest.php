@@ -163,13 +163,15 @@ class ControlOrdersTest extends ControlTestCase
     }
 
     #[Test]
-    public function solo_jime_devuelve_o_anula(): void
+    public function solo_quienes_administran_devuelven_o_anulan(): void
     {
         $order = $this->cashSale();
 
-        foreach (['DIR-08', 'ALI-04', 'ISA-03'] as $code) {
+        foreach (['ALI-04', 'ISA-03'] as $code) {
             $this->act("orders/{$order}/return", ['reason' => 'x'], $code)->assertForbidden();
             $this->act("orders/{$order}/duplicate", ['original_order_id' => $order], $code)->assertForbidden();
         }
+
+        $this->act("orders/{$order}/return", ['reason' => 'Devolución confirmada'], 'DIR-08')->assertNoContent();
     }
 }

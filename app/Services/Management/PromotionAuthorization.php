@@ -33,7 +33,7 @@ class PromotionAuthorization implements AuthorizationKind
         $row = $this->promotions()->where('p.id_promotion', $this->uuid($id))->first()
             ?? throw Authorizations::gone();
         $products = $this->products($id);
-        $blocked = $this->belowWholesale($row, $products);
+        $blocked = Authorizations::ownRequestMessage($row->created_by) ?? $this->belowWholesale($row, $products);
 
         return [
             ...$this->item($row),
