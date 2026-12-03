@@ -11,10 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Los accesos del equipo. Los de Jime y Dirección los cambia quien administra
- * el servidor (`traigo:pin`).
- */
+/** Consulta cuentas del equipo y cierra sus sesiones. */
 class MemberController extends Controller
 {
     public function index(): JsonResponse
@@ -31,18 +28,6 @@ class MemberController extends Controller
             ]);
 
         return response()->json(['data' => $members]);
-    }
-
-    public function resetPin(Request $request, string $member): Response
-    {
-        $data = $request->validate(
-            ['pin' => ['required', 'string', 'regex:/^\d{4}$/']],
-            ['pin.required' => 'El PIN tiene 4 números.', 'pin.regex' => 'El PIN tiene 4 números.'],
-        );
-
-        MemberAccess::resetPin($this->teamMember($member), $data['pin'], $request->user());
-
-        return response()->noContent();
     }
 
     public function revoke(Request $request, string $member): Response

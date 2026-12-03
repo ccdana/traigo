@@ -315,6 +315,7 @@ final class AuditHistory
 
         return match (true) {
             $log->action === 'pin_reset' => "Puso un PIN nuevo a {$name}",
+            $log->action === 'pin_changed' => 'Cambió su PIN',
             $log->action === 'sessions_revoked' => "Cerró las sesiones de {$name}",
             ($new['is_active'] ?? true) === false => "Desactivó la cuenta de {$name}",
             default => "Cambió la cuenta de {$name}",

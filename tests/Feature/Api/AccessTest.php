@@ -22,24 +22,37 @@ class AccessTest extends ControlTestCase
     }
 
     #[Test]
-    public function un_pin_nuevo_desbloquea_cierra_sesiones_y_no_queda_escrito(): void
+    public function cada_persona_cambia_su_pin_y_conserva_solo_su_sesion_actual(): void
     {
         $member = $this->member('KIM-05');
-        $member->forceFill(['failed_login_attempts' => 5, 'locked_until' => now()->addMinutes(10)])->save();
         $token = $this->tokenFor('KIM-05');
+        $otherDevice = $this->tokenFor('KIM-05');
+        $otherMember = $this->tokenFor('ALI-04');
+        $path = '/api/v1/me/pin';
 
-        $this->act("members/{$member->getKey()}/pin", ['pin' => '12a4'])
-            ->assertUnprocessable()->assertJsonPath('message', 'El PIN tiene 4 números.');
-        $this->act("members/{$member->getKey()}/pin", ['pin' => '4821'])->assertNoContent();
+        $this->as(null)->postJson($path, ['current_pin' => '1234', 'new_pin' => '4821'])
+            ->assertUnauthorized();
+        $this->as($token)->postJson($path, ['current_pin' => '0000', 'new_pin' => '4821'])
+            ->assertUnprocessable()->assertJsonPath('code', 'incorrect_current_pin');
+        $this->as($token)->postJson($path, ['current_pin' => '1234', 'new_pin' => '12a4'])
+            ->assertUnprocessable()->assertJsonValidationErrors('new_pin');
+        $this->as($token)->postJson($path, ['current_pin' => '1234', 'new_pin' => '1234'])
+            ->assertUnprocessable()->assertJsonValidationErrors('new_pin');
+        $this->as($token)->postJson($path, ['current_pin' => '1234', 'new_pin' => '4821'])
+            ->assertNoContent();
 
-        $this->as($token)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->as($token)->getJson('/api/v1/me')->assertOk();
+        $this->as($otherDevice)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->as($otherMember)->getJson('/api/v1/me')->assertOk();
+        $this->as(null);
         $this->login('KIM-05')->assertUnauthorized();
         $this->login('KIM-05', '4821')->assertOk();
 
-        $audit = DB::table('audit_logs')->where('action', 'pin_reset')->get();
+        $audit = DB::table('audit_logs')->where('action', 'pin_changed')->get();
         $this->assertCount(1, $audit);
-        $this->assertStringNotContainsString('4821', json_encode(DB::table('audit_logs')->get()));
-        $this->control('audit')->assertJsonPath('data.0.description', 'Puso un PIN nuevo a Kim');
+        $this->assertEquals($member->getKey(), $audit->sole()->actor_id);
+        $this->assertNull($audit->sole()->new_values);
+        $this->control('audit')->assertJsonPath('data.0.description', 'Cambió su PIN');
     }
 
     #[Test]
@@ -55,15 +68,18 @@ class AccessTest extends ControlTestCase
     }
 
     #[Test]
-    public function las_cuentas_de_jime_y_direccion_no_se_cambian_desde_la_app(): void
+    public function jimena_y_miguel_cambian_su_pin_y_no_pueden_cambiar_el_de_otro(): void
     {
         foreach (['JIM-01', 'DIR-08'] as $code) {
-            $this->act('members/'.$this->member($code)->getKey().'/pin', ['pin' => '4821'])
-                ->assertNotFound()->assertJsonPath('message', 'Solo se cambian las cuentas del equipo.');
+            $this->as($this->tokenFor($code))
+                ->postJson('/api/v1/me/pin', ['current_pin' => '1234', 'new_pin' => '4821'])
+                ->assertNoContent();
+            $this->act('members/'.$this->member('KIM-05')->getKey().'/pin', ['pin' => '4821'], $code)
+                ->assertNotFound();
             $this->act('members/'.$this->member($code)->getKey().'/revoke-sessions')->assertNotFound();
         }
 
-        $this->act('members/'.$this->member('KIM-05')->getKey().'/pin', ['pin' => '4821'], 'DIR-08')->assertForbidden();
+        $this->as(null)->login('KIM-05')->assertOk();
     }
 
     #[Test]

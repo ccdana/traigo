@@ -86,6 +86,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)
             ->by("two-factor:{$request->ip()}"));
 
+        RateLimiter::for('change-pin', fn (Request $request) => Limit::perMinute(5)
+            ->by('change-pin:'.$request->user()->getKey()));
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(config('traigo.api_requests_per_minute'))
             ->by($request->user()?->getKey() ?: $request->ip()));
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Member;
 use App\Models\TwoFactorChallenge;
 use App\Models\User;
+use App\Services\Auth\MemberAccess;
 use App\Services\Auth\PinLogin;
 use App\Services\Auth\TwoFactor;
 use Illuminate\Http\JsonResponse;
@@ -73,6 +74,24 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json(['data' => ['member' => Member::toArray($request->user())]]);
+    }
+
+    public function changePin(Request $request): Response
+    {
+        $data = $request->validate([
+            'current_pin' => ['required', 'string', 'regex:/\A[0-9]{4}\z/'],
+            'new_pin' => ['required', 'string', 'regex:/\A[0-9]{4}\z/', 'different:current_pin'],
+        ], [
+            'current_pin.required' => 'Escribe tu PIN actual.',
+            'current_pin.regex' => 'El PIN actual tiene 4 números.',
+            'new_pin.required' => 'Escribe el nuevo PIN.',
+            'new_pin.regex' => 'El PIN nuevo tiene 4 números.',
+            'new_pin.different' => 'Elige un PIN distinto al actual.',
+        ]);
+
+        MemberAccess::changeOwnPin($request->user(), $data['current_pin'], $data['new_pin']);
+
+        return response()->noContent();
     }
 
     private function session(User $user, string $deviceName): JsonResponse

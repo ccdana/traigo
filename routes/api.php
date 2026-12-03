@@ -30,6 +30,7 @@ Route::prefix('auth')->group(function () {
 // Todo lo demás pide sesión. «actor» le dice a la base quién hace el cambio.
 Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);
+    Route::post('me/pin', [AuthController::class, 'changePin'])->middleware('throttle:change-pin');
     Route::get('me', [AuthController::class, 'me']);
     Route::get('me/attendance', [AttendanceController::class, 'index']);
     Route::get('me/attendance/history', [AttendanceController::class, 'history']);
@@ -98,7 +99,6 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
 
             Route::controller(Control\MemberController::class)->prefix('members')->group(function () {
                 Route::get('', 'index');
-                Route::post('{member}/pin', 'resetPin')->whereUuid('member');
                 Route::post('{member}/revoke-sessions', 'revoke')->whereUuid('member');
             });
 
