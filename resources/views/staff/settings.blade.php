@@ -20,8 +20,8 @@
             <h2 id="qr" class="text-xl">QR de pago</h2>
             <p class="text-sm text-muted">Sin QR, la tienda no recibe pedidos en línea.</p>
 
-            @if ($url = $values['payment_qr_url'] ?? null)
-                <img src="{{ $url }}" alt="QR de pago publicado" class="max-h-72 w-auto border border-line p-2">
+            @if ($qrUrl)
+                <img src="{{ $qrUrl }}" alt="QR de pago publicado" class="max-h-72 w-auto border border-line p-2">
             @else
                 <p class="bg-warn-soft p-3 text-sm text-warn">Todavía no hay un QR cargado.</p>
             @endif
@@ -33,7 +33,7 @@
                     <input id="qr-file" type="file" name="qr" accept="image/jpeg,image/png,image/webp" required class="field">
                     <button type="submit" class="btn-dark">Publicar QR</button>
                 </form>
-                @if ($url)
+                @if ($qrUrl)
                     <form method="POST" action="{{ route('staff.settings.qr.destroy') }}">
                         @csrf @method('DELETE')
                         <button type="submit" class="cursor-pointer text-sm text-danger underline">Quitar el QR y pausar los pedidos en línea</button>
