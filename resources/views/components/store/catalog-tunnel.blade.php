@@ -7,7 +7,7 @@
 <section class="catalog-tunnel" id="catalogo" aria-labelledby="tunnel-title" data-catalog-tunnel>
     <div class="wrap tunnel-inner">
         <header class="tunnel-header">
-            <h2 id="tunnel-title">Todo el catálogo</h2>
+            <h2 id="tunnel-title">Explora el catálogo</h2>
             <a href="#regalos" class="tunnel-skip">Ir a la guía de regalos</a>
         </header>
         <div class="tunnel-runway" data-tunnel-runway>
