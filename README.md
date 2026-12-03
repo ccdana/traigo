@@ -19,7 +19,155 @@ La tienda web usa el mismo catálogo, pedidos e inventario que la app.
 El cliente realiza el pago por QR y carga su comprobante. Jime lo revisa y
 almacén prepara y despacha el pedido.
 
-## Instalar en una PC de desarrollo
+## Con Docker
+
+Hace falta Docker Desktop (Windows o Mac) o Docker Engine con Compose, e
+internet para la primera construcción. `Dockerfile` arma PHP 8.4 con Apache;
+`compose.yaml` es para desarrollo y `compose.prod.yaml` para el servidor.
+
+### En tu PC
+
+```powershell
+docker compose up -d --build
+```
+
+La primera vez tarda unos minutos. Instala las dependencias, migra la base,
+carga los datos de Traigo con el PIN `1234` y stock de ejemplo, y compila la
+tienda. Crea `.env` si no existe y escribe en `vendor` y `node_modules` propios
+del contenedor, sin tocar los de tu PC.
+
+- Tienda y API: <http://localhost:8000>
+- Correos (códigos del segundo paso y registro): <http://localhost:8025>
+- Base: `localhost:54320`, usuario y contraseña `traigo`
+
+La app en el emulador usa `API_BASE_URL=http://10.0.2.2:8000/api/v1`. Si el
+puerto 8000 está ocupado (por ejemplo, por `php artisan serve`):
+
+```powershell
+$env:TRAIGO_PUERTO = "8080"; $env:TRAIGO_URL = "http://localhost:8080"; docker compose up -d
+```
+
+Comandos de uso diario:
+
+```powershell
+docker compose logs -f app
+```
+
+```powershell
+docker compose exec -u www-data app php artisan traigo:pin ALI-04
+```
+
+```powershell
+docker compose run --rm recursos
+```
+
+```powershell
+docker compose run --rm pruebas
+```
+
+`recursos` vuelve a compilar los estilos de la tienda y `pruebas` corre las del
+backend en la base `traigo_test`. `docker compose down` detiene todo;
+`docker compose down -v` además **borra la base** y las dependencias.
+
+### En un servidor
+
+Un servidor Linux con Docker, un dominio que apunte a él y los puertos 80 y 443
+abiertos. Caddy saca y renueva el certificado HTTPS.
+
+```bash
+cp .env.production.example .env.production
+```
+
+Completa `DOMAIN`, `DB_PASSWORD` y el correo (`MAIL_*`). Conviene un atajo:
+
+```bash
+alias traigo='docker compose -f compose.prod.yaml --env-file .env.production'
+```
+
+Genera la clave y pégala en `APP_KEY`:
+
+```bash
+traigo build app
+```
+
+```bash
+traigo run --rm --no-deps --entrypoint php app artisan key:generate --show
+```
+
+Levanta todo:
+
+```bash
+traigo up -d --build
+```
+
+La primera vez migra la base y carga el equipo, el catálogo y la campaña, sin
+PIN ni stock. Después, el correo de Jime y Dirección y el PIN de cada persona:
+
+```bash
+traigo exec -u www-data app php artisan traigo:correo JIM-01 correo@ejemplo.com
+```
+
+```bash
+traigo exec -u www-data app php artisan traigo:pin JIM-01
+```
+
+La app se conecta con `API_BASE_URL=https://tu-dominio/api/v1`. Para
+actualizar (las migraciones corren solas):
+
+```bash
+git pull
+```
+
+```bash
+traigo up -d --build
+```
+
+Quedan en marcha la web (`app`), el HTTPS (`caddy`), las tareas programadas
+(`programador`), la base (`db`) y el respaldo (`respaldo`). Los registros se ven
+con `traigo logs -f app programador respaldo`.
+
+Para probar la configuración de producción en una PC, usa `DOMAIN=localhost`
+(el certificado es propio y el navegador avisa) con los puertos 80 y 443 libres.
+
+### Respaldos
+
+Cada día a las 03:00 (hora de Bolivia) quedan en `respaldos/` la base
+(`.base.dump`) y los archivos subidos (`.archivos.tar.gz`); se conservan 14
+días y «Más» muestra la fecha. **Cópialos fuera del servidor.** Uno ahora:
+
+```bash
+traigo exec respaldo traigo-respaldo ahora
+```
+
+Restaurar **reemplaza la base actual** (cambia `FECHA` por la del archivo):
+
+```bash
+traigo stop app programador respaldo
+```
+
+```bash
+traigo exec db dropdb -U traigo traigo && traigo exec db createdb -U traigo traigo
+```
+
+```bash
+sudo cat respaldos/traigo-FECHA.base.dump | traigo exec -T db pg_restore -U traigo -d traigo --no-owner
+```
+
+```bash
+traigo run --rm --no-deps -v "$PWD/respaldos:/respaldos:ro" --entrypoint tar app -xzf /respaldos/traigo-FECHA.archivos.tar.gz -C /var/www/html/storage
+```
+
+```bash
+traigo up -d
+```
+
+Si era una prueba de restauración, anótala (el Excel la exige):
+
+```bash
+traigo exec -u www-data app php artisan traigo:respaldo restauracion
+```
+
+## Instalar en una PC de desarrollo sin Docker
 
 Requiere PHP 8.3 o superior (con `pdo_pgsql` y `zip`, para los Excel) y
 PostgreSQL 13 o superior. Laragon ya trae todo.
@@ -159,6 +307,10 @@ tienda y valida los cierres de caja.
 
 ## Antes de producción
 
+Con `compose.prod.yaml` ya quedan resueltos el modo producción, el HTTPS, el
+proxy, las subidas, las tareas programadas y los respaldos; faltan el correo
+real y los PIN. Sin Docker, hay que cubrir todo esto:
+
 - `APP_ENV=production`, `APP_DEBUG=false` y **HTTPS**.
 - Correo real en `MAIL_*`. Con `MAIL_MAILER=log` la API **no envía** códigos en
   producción.
@@ -197,9 +349,9 @@ php artisan traigo:respaldo restauracion
   «Más»; mientras no se anote, dice que no hay datos.
 - PHP debe aceptar archivos de 5 MB: `upload_max_filesize` de 6M o más y
   `post_max_size` de 8M o más (por defecto PHP solo acepta 2M).
-- Si el servidor está detrás de un proxy que pone el HTTPS, configura los
-  proxies de confianza (`trustProxies`); si no, los enlaces de los
-  comprobantes saldrían con `http`.
+- Si el servidor está detrás de un proxy que pone el HTTPS, indica en
+  `TRUSTED_PROXIES` su IP (o `REMOTE_ADDR` si es el único que llega a Laravel);
+  si no, los enlaces de los comprobantes saldrían con `http`.
 
 ## Cómo está armado
 

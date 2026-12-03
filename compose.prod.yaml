@@ -1,0 +1,121 @@
+# Servidor: HTTPS con Caddy, PostgreSQL, tareas programadas y respaldo diario.
+# Antes: copia .env.production.example como .env.production y complétalo.
+#   docker compose -f compose.prod.yaml --env-file .env.production up -d --build
+name: traigo
+
+x-entorno: &entorno
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: https://${DOMAIN:?Falta DOMAIN en .env.production}
+  LOG_CHANNEL: stderr
+  DB_CONNECTION: pgsql
+  DB_URL: ""
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_DATABASE: ${DB_DATABASE:-traigo}
+  DB_USERNAME: ${DB_USERNAME:-traigo}
+  DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env.production}
+  FILESYSTEM_DISK: local
+  SESSION_DRIVER: database
+  SESSION_SECURE_COOKIE: "true"
+  CACHE_STORE: database
+  QUEUE_CONNECTION: sync
+  # Confía en el HTTPS que informa Caddy, el único que llega a la app.
+  TRUSTED_PROXIES: REMOTE_ADDR
+
+x-traigo: &traigo
+  image: traigo-backend:prod
+  env_file: .env.production
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *traigo
+    build:
+      context: .
+      target: prod
+    pull_policy: build
+    environment:
+      <<: *entorno
+      TRAIGO_PREPARAR: "true"
+    volumes:
+      - archivos:/var/www/html/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  programador:
+    <<: *traigo
+    pull_policy: never
+    command: ["php", "artisan", "schedule:work"]
+    init: true
+    stop_signal: SIGTERM
+    environment: *entorno
+    volumes:
+      - archivos:/var/www/html/storage/app
+    depends_on:
+      app:
+        condition: service_healthy
+
+  respaldo:
+    <<: *traigo
+    pull_policy: never
+    command: ["traigo-respaldo"]
+    init: true
+    stop_signal: SIGTERM
+    environment:
+      <<: *entorno
+      TZ: America/La_Paz
+      RESPALDO_HORA: ${RESPALDO_HORA:-03:00}
+      RESPALDO_DIAS: ${RESPALDO_DIAS:-14}
+    volumes:
+      - archivos:/var/www/html/storage/app:ro
+      - ./respaldos:/respaldos
+    depends_on:
+      app:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-datos:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-traigo}
+      POSTGRES_USER: ${DB_USERNAME:-traigo}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: America/La_Paz
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  base:
+  archivos:
+  caddy-datos:
+  caddy-config:
