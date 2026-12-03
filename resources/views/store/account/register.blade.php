@@ -11,7 +11,7 @@
                     <x-field name="name" label="Nombre" required maxlength="80" autocomplete="given-name" />
                     <x-field name="lastname" label="Apellido" required maxlength="80" autocomplete="family-name" />
                 </div>
-                <x-field name="phone" label="WhatsApp" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" hint="Por aquí coordinamos tu entrega." />
+                <x-phone-field :required="true" hint="Por aquí coordinamos tu entrega." />
                 <x-field name="email" label="Correo" type="email" required maxlength="150" autocomplete="email" hint="Te enviaremos un código para confirmar que es tuyo." />
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-field name="password" label="Contraseña" type="password" required minlength="8" autocomplete="new-password" hint="Al menos 8 caracteres." />

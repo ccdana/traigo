@@ -64,10 +64,7 @@
                         <label for="name" class="eyebrow">Tu nombre o empresa</label>
                         <input id="name" name="name" value="{{ old('name') }}" required maxlength="120" autocomplete="name" class="field mt-1">
                     </div>
-                    <div>
-                        <label for="phone" class="eyebrow">WhatsApp</label>
-                        <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" required maxlength="20" autocomplete="tel" class="field mt-1">
-                    </div>
+                    <x-phone-field :required="true" />
                     <div>
                         <label for="message" class="eyebrow">Qué necesitas</label>
                         <textarea id="message" name="message" rows="4" required maxlength="1000" class="field mt-1" placeholder="Códigos o productos y cantidades">{{ old('message') }}</textarea>

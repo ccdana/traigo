@@ -21,9 +21,9 @@ class RegisterController extends Controller
 
     public function store(CustomerDataRequest $request, CustomerRegistration $registration): RedirectResponse
     {
-        $registration->start($request->session(), $request->validated());
+        $registration->start($request->session(), $request->contactData());
 
-        return to_route('store.register.verification');
+        return to_route('store.register.verification')->with('status', 'Enviamos un código de seis dígitos a tu correo.');
     }
 
     public function verification(Request $request, CustomerRegistration $registration): View|RedirectResponse
@@ -32,6 +32,7 @@ class RegisterController extends Controller
 
         return $pending === null ? to_route('store.register.create') : view('store.account.verify-registration', [
             'email' => $pending['data']['email'],
+            'sentToEmail' => $pending['sent_to_email'] ?? false,
         ]);
     }
 

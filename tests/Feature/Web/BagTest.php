@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Web;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -9,6 +10,12 @@ use PHPUnit\Framework\Attributes\Test;
 
 class BagTest extends WebTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->customer()->create(), 'customer');
+    }
+
     private function add(string $productId, int $quantity): TestResponse
     {
         return $this->from('/')->post('/carrito', ['product_id' => $productId, 'quantity' => $quantity]);

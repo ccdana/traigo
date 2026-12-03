@@ -71,6 +71,9 @@
     </header>
 
     <main id="contenido" class="flex-1" tabindex="-1">
+        @if (request()->routeIs('store.home') && session('status'))
+            <div class="wrap pt-4"><x-flash /></div>
+        @endif
         {{ $slot }}
     </main>
 
@@ -100,8 +103,7 @@
             <div>
                 <h2 class="eyebrow mb-3 text-white/70">Pago</h2>
                 <ul class="space-y-1.5 text-sm">
-                    <li><a class="hover:underline" href="{{ route('store.home') }}#como-comprar">QR bancario</a></li>
-                    <li><a href="{{ route('staff.login') }}" class="hover:underline">Administración</a></li>
+                    <li>QR bancario</li>
                 </ul>
             </div>
         </div>

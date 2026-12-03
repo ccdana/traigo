@@ -19,7 +19,8 @@
                     <p class="eyebrow">{{ Dates::short($quote->created_at) }}{{ $quote->assigned_name ? " · {$quote->assigned_name}" : '' }}</p>
                 </div>
                 <p class="mt-1 text-sm">WhatsApp:
-                    <a class="font-medium text-brand underline" href="https://wa.me/{{ strlen($digits = preg_replace('/\D/', '', $quote->phone)) === 8 ? '591'.$digits : $digits }}" target="_blank" rel="noopener noreferrer">{{ $quote->phone }}</a>
+                    @php($digits = preg_replace('/\D/', '', $quote->phone))
+                    <a class="font-medium text-brand underline" href="https://wa.me/{{ strlen($digits) === 8 && ! str_starts_with($quote->phone, '+') ? '591'.$digits : $digits }}" target="_blank" rel="noopener noreferrer">{{ $quote->phone }}</a>
                 </p>
                 <p class="mt-2 text-sm whitespace-pre-line text-muted">{{ $quote->message }}</p>
 

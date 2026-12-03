@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store\Account;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Store\CustomerAccounts;
+use App\Support\WebEmail;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class PasswordResetController extends Controller
 
     public function email(Request $request): RedirectResponse
     {
-        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:150']], [], ['email' => 'tu correo']);
+        $data = $request->validate(['email' => WebEmail::rules()], WebEmail::messages(), ['email' => 'tu correo']);
 
         try {
             Password::sendResetLink(CustomerAccounts::credentials($data['email']));
@@ -48,9 +49,9 @@ class PasswordResetController extends Controller
     {
         $data = $request->validate([
             'token' => ['required', 'string'],
-            'email' => ['required', 'string', 'email', 'max:150'],
+            'email' => WebEmail::rules(),
             'password' => ['required', 'string', 'confirmed', PasswordRule::min(8)],
-        ], [], ['email' => 'tu correo', 'password' => 'la contraseña']);
+        ], WebEmail::messages(), ['email' => 'tu correo', 'password' => 'la contraseña']);
 
         $status = Password::reset(
             [

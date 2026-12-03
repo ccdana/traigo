@@ -8,25 +8,25 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-/** Búsquedas explícitas, cacheadas y limitadas para el proveedor Photon. */
+/** Sugerencias de direcciones, con caché y límite compartido del proveedor. */
 final class DeliverySearch
 {
     public function search(string $query): array
     {
         $query = Str::squish($query);
         $url = config('delivery-map.search_url');
-        $key = 'delivery-search:'.hash('sha256', $url.'|'.mb_strtolower($query));
+        $key = 'delivery-search:v2:'.hash('sha256', $url.'|'.mb_strtolower($query));
         if (($cached = Cache::get($key)) !== null) {
             return $cached;
         }
         // Un único envío a la vez, y como máximo uno cada dos segundos en toda la web.
         $lock = Cache::lock('delivery-search:provider', 15);
         if (! $lock->get()) {
-            throw new HttpException(429, 'Espera unos segundos antes de buscar otra vez.');
+            throw new HttpException(429, 'Espera unos segundos antes de buscar otra vez.', headers: ['Retry-After' => '2']);
         }
         try {
             if (! Cache::add('delivery-search:cooldown', true, 2)) {
-                throw new HttpException(429, 'Espera unos segundos antes de buscar otra vez.');
+                throw new HttpException(429, 'Espera unos segundos antes de buscar otra vez.', headers: ['Retry-After' => '2']);
             }
             $response = Http::acceptJson()->withUserAgent('TraigoDelivery/1.0 (+'.config('app.url').')')
                 ->connectTimeout(3)->timeout(8)->get($url, [
@@ -51,7 +51,19 @@ final class DeliverySearch
                 $label = collect(['name', 'street', 'housenumber', 'district', 'city', 'state', 'country'])
                     ->map(fn ($key) => $properties[$key] ?? null)->filter(fn ($value) => is_string($value) && $value !== '')
                     ->unique()->implode(', ');
-                return ['label' => $label ?: 'Punto encontrado', 'latitude' => (float) $coordinates[1], 'longitude' => (float) $coordinates[0]];
+                $street = collect(['street', 'housenumber'])
+                    ->map(fn ($key) => $properties[$key] ?? null)->filter(fn ($value) => is_string($value) && $value !== '')
+                    ->implode(' ');
+                $lines = collect([$properties['name'] ?? null, $street, $properties['district'] ?? null, $properties['city'] ?? null, $properties['state'] ?? null])
+                    ->filter(fn ($value) => is_string($value) && $value !== '')->unique()->values();
+
+                return [
+                    'label' => $label ?: 'Punto encontrado',
+                    'title' => $lines->first() ?? 'Punto encontrado',
+                    'detail' => $lines->slice(1)->implode(', '),
+                    'latitude' => (float) $coordinates[1],
+                    'longitude' => (float) $coordinates[0],
+                ];
             })->filter()->values()->all();
             Cache::put($key, $results, now()->addDay());
             return $results;

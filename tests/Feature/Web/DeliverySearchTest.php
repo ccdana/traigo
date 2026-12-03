@@ -19,7 +19,8 @@ class DeliverySearchTest extends WebTestCase
         $this->getJson('/delivery/buscar?q=Plaza')->assertUnauthorized();
         $this->actingAs(User::factory()->customer()->create(), 'customer');
         $this->getJson('/delivery/buscar?q=Plaza')->assertOk()->assertJsonPath('data.0.latitude', -17.38)
-            ->assertJsonPath('data.0.longitude', -66.16)->assertJsonPath('data.0.label', 'Plaza, Cochabamba, Bolivia');
+            ->assertJsonPath('data.0.longitude', -66.16)->assertJsonPath('data.0.label', 'Plaza, Cochabamba, Bolivia')
+            ->assertJsonPath('data.0.title', 'Plaza')->assertJsonPath('data.0.detail', 'Cochabamba');
         $this->getJson('/delivery/buscar?q=Plaza')->assertOk();
         Http::assertSentCount(1);
     }
@@ -30,7 +31,7 @@ class DeliverySearchTest extends WebTestCase
         Http::fake(['*' => Http::response([], 503)]);
         $this->actingAs(User::factory()->customer()->create(), 'customer');
         $this->getJson('/delivery/buscar?q=Centro')->assertStatus(503)->assertJsonPath('message', 'La búsqueda no está disponible. Puedes marcar el punto directamente en el mapa.');
-        $this->getJson('/delivery/buscar?q=Otra')->assertStatus(429);
+        $this->getJson('/delivery/buscar?q=Otra')->assertStatus(429)->assertHeader('Retry-After', '2');
         Http::assertSentCount(1);
         Cache::forget('delivery-search:cooldown');
         $this->getJson('/delivery/buscar?q=x')->assertUnprocessable();

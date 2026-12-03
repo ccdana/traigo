@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\NormalizesPhone;
+use App\Support\WebEmail;
+use App\Support\WebPhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -24,7 +26,9 @@ class CustomerDataRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->normalizePhone();
+        if (! $this->has('phone_country')) {
+            $this->normalizePhone();
+        }
 
         if (is_string($this->input('email'))) {
             $this->merge(['email' => mb_strtolower(trim($this->input('email')))]);
@@ -38,9 +42,11 @@ class CustomerDataRequest extends FormRequest
         $rules = [
             'name' => ['required', 'string', 'max:80'],
             'lastname' => ['required', 'string', 'max:80'],
-            'phone' => ['required', 'string', 'regex:'.self::PHONE_PATTERN],
+            'phone' => ['bail', 'required', 'string', 'max:20', WebPhone::validateFor(
+                $this->input('phone_country'), self::PHONE_PATTERN, 'Escribe tu número de WhatsApp, solo con dígitos.',
+            )],
             'email' => [
-                'required', 'string', 'email', 'max:150',
+                ...WebEmail::rules(),
                 Rule::unique('users', 'email')->ignore($customer?->getKey(), 'id_user'),
             ],
         ];
@@ -74,9 +80,17 @@ class CustomerDataRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.regex' => 'Escribe tu número de WhatsApp, solo con dígitos.',
+            ...WebEmail::messages(),
             'email.unique' => 'Ya hay una cuenta con ese correo. Ingresa o recupera tu contraseña.',
             'current_password.required' => 'Escribe tu contraseña actual para cambiar el correo.',
         ];
+    }
+
+    public function contactData(): array
+    {
+        $data = $this->validated();
+        $data['phone'] = WebPhone::format($data['phone'], $this->input('phone_country'), keepLocalBolivian: true);
+
+        return $data;
     }
 }

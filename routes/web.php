@@ -61,7 +61,7 @@ Route::name('store.')->group(function () {
     // Comprar y ver pedidos pide cuenta. «auth.session» cierra las demás
     // sesiones al cambiar la contraseña, y «actor» anota quién hace el cambio.
     Route::middleware(['auth:customer', 'customer.account', 'auth.session', 'actor'])->group(function () {
-        Route::get('delivery/buscar', DeliverySearchController::class)->middleware('throttle:10,1')->name('delivery.search');
+        Route::get('delivery/buscar', DeliverySearchController::class)->middleware('throttle:20,1')->name('delivery.search');
         Route::controller(CheckoutController::class)->prefix('pago')->name('checkout.')->group(function () {
             Route::get('', 'create')->name('create');
             Route::post('', 'store')->middleware('throttle:checkout')->name('store');
@@ -85,7 +85,7 @@ Route::name('store.')->group(function () {
 
     Route::redirect('bolsa', '/carrito', 301);
     Route::controller(BagController::class)->prefix('carrito')->name('bag.')->group(function () {
-        Route::get('', 'show')->name('show');
+        Route::get('', 'show')->middleware(['auth:customer', 'customer.account', 'auth.session'])->name('show');
         Route::post('', 'store')->name('store');
         Route::patch('{product}', 'update')->name('update')->whereUuid('product');
         Route::delete('{product}', 'destroy')->name('destroy')->whereUuid('product');
@@ -95,7 +95,6 @@ Route::name('store.')->group(function () {
 Route::prefix('equipo')->name('staff.')->group(function () {
     Route::controller(LoginController::class)->group(function () {
         Route::get('ingresar', 'create')->name('login');
-        Route::post('ingresar', 'store')->middleware('throttle:staff-web-login')->name('login.store');
     });
     Route::redirect('verificar', '/equipo/ingresar');
 

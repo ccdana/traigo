@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\QuoteRequestForm;
 use App\Services\Store\WholesaleCatalog;
+use App\Support\WebPhone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class WholesaleController extends Controller
             DB::table('quote_requests')->insert([
                 'id_quote_request' => (string) Str::uuid7(),
                 'name' => Str::squish($request->validated('name')),
-                'phone' => Str::squish($request->validated('phone')),
+                'phone' => WebPhone::format(Str::squish($request->validated('phone')), $request->input('phone_country')),
                 'message' => trim($request->validated('message')),
             ]);
         }

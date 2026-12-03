@@ -62,6 +62,10 @@ final class CustomerRegistration
 
     public function complete(Session $session, #[SensitiveParameter] array $pending, #[SensitiveParameter] string $code): User
     {
+        if (! ($pending['sent_to_email'] ?? false)) {
+            throw ValidationException::withMessages(['code' => 'Pide un código nuevo para recibirlo en tu correo.']);
+        }
+
         if ($pending['code_expires_at'] <= now()->timestamp) {
             throw ValidationException::withMessages(['code' => 'El código venció. Pide uno nuevo.']);
         }
@@ -99,8 +103,11 @@ final class CustomerRegistration
 
     private function issueCode(#[SensitiveParameter] array $pending, string $field): array
     {
-        if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array'], true)) {
-            throw ValidationException::withMessages([$field => 'El envío de códigos no está disponible en este momento.']);
+        $mailer = config('mail.registration_mailer') ?: config('mail.default');
+        $transport = config("mail.mailers.{$mailer}.transport");
+        if (! in_array($transport, ['smtp', 'sendmail', 'mailgun', 'ses', 'ses-v2', 'postmark', 'resend'], true)
+            && ! ($transport === 'array' && app()->runningUnitTests())) {
+            throw ValidationException::withMessages([$field => 'El envío de códigos por correo aún no está disponible. Inténtalo más tarde.']);
         }
 
         $email = $pending['data']['email'];
@@ -114,7 +121,7 @@ final class CustomerRegistration
             $code = sprintf('%06d', random_int(0, 999999));
         } while (isset($pending['code_hash']) && Hash::check($code, $pending['code_hash']));
         try {
-            Mail::to($email)->send(new CustomerRegistrationCodeMail($code, self::CODE_MINUTES));
+            Mail::mailer($mailer)->to($email)->send(new CustomerRegistrationCodeMail($code, self::CODE_MINUTES));
         } catch (TransportExceptionInterface) {
             throw ValidationException::withMessages([$field => 'No pudimos enviar el correo. Inténtalo de nuevo en unos minutos.']);
         }
@@ -122,6 +129,7 @@ final class CustomerRegistration
         return [
             ...$pending,
             'code_hash' => Hash::make($code),
+            'sent_to_email' => true,
             'code_expires_at' => now()->addMinutes(self::CODE_MINUTES)->timestamp,
             'resend_at' => now()->addMinute()->timestamp,
         ];
