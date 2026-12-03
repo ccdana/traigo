@@ -22,9 +22,10 @@ class ReportTest extends ControlTestCase
         parent::tearDown();
     }
 
-    private function report(string $type, string $period, string $code = 'JIM-01'): TestResponse
+    private function report(string $type, string $period, string $code = 'JIM-01', array $options = []): TestResponse
     {
-        $response = $this->api($code)->get("/api/v1/control/reports/{$type}?period={$period}", ['Accept' => 'application/json']);
+        $query = http_build_query(['period' => $period, ...$options]);
+        $response = $this->api($code)->get("/api/v1/control/reports/{$type}?{$query}", ['Accept' => 'application/json']);
 
         if ($response->baseResponse instanceof BinaryFileResponse) {
             $this->downloads[] = $response->getFile()->getPathname();
@@ -69,7 +70,7 @@ class ReportTest extends ControlTestCase
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $sheets = $this->sheets($response);
 
-        $this->assertSame(['Cierre', 'KPI', 'Bono', 'Pagos', 'Entregas'], array_keys($sheets));
+        $this->assertSame(['Resumen', 'Cierre', 'KPI', 'Bono', 'Pagos', 'Entregas'], array_keys($sheets));
         $closing = collect($sheets['Cierre'])->mapWithKeys(fn (array $row) => [$row[0] => $row[1] ?? null]);
         $this->assertSame('1 · 1–6 dic', $closing['Semana']);
         $this->assertSame(174, (int) $closing['Cobrado Bs']);
@@ -82,6 +83,12 @@ class ReportTest extends ControlTestCase
             [$sheets['Pagos'][1][2], $sheets['Pagos'][1][6], $sheets['Pagos'][1][9]],
         );
         $this->assertCount(9, $sheets['Entregas']);
+        $this->assertSame(['Resumen'], array_keys($this->sheets($this->report('week', '1', options: ['summary' => 1])->assertOk())));
+        $this->assertSame(['Resumen', 'Cierre', 'KPI', 'Bono', 'Pagos'], array_keys($this->sheets(
+            $this->report('week', '1', options: ['include_deliverables' => 0])->assertOk(),
+        )));
+        $this->report('week', '1', options: ['preview' => 1])->assertOk()
+            ->assertJsonFragment(['label' => 'Cobrado Bs', 'unit' => 'Bs', 'value' => 174]);
     }
 
     #[Test]
@@ -119,11 +126,23 @@ class ReportTest extends ControlTestCase
 
         $sheets = $this->sheets($this->report('cash', '2026-12-03', 'DIR-08')->assertOk());
 
-        $this->assertSame(['Caja', 'Cierre', 'Cobros', 'Por cobrar'], array_keys($sheets));
+        $this->assertSame(['Resumen', 'Caja', 'Cierre', 'Cobros', 'Por cobrar'], array_keys($sheets));
         $total = end($sheets['Caja']);
         $this->assertSame(['Total', 1, 174, 164, -10], [$total[0], (int) $total[1], (int) $total[2], (int) $total[3], (int) $total[4]]);
         $closing = collect($sheets['Cierre'])->mapWithKeys(fn (array $row) => [$row[0] => $row[1] ?? null]);
         $this->assertSame('Faltan Bs 10', $closing['Explicación de almacén']);
+        $response = $this->report('cash', '2026-12-03', options: ['only_differences' => 1])->assertOk();
+        $filtered = $this->sheets($response);
+        $this->assertSame(['Forma de pago', 'Efectivo', 'Total filtrado'], array_column($filtered['Caja'], 0));
+        $this->assertSame(-10, (int) $filtered['Caja'][1][4]);
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($response->getFile()->getPathname()));
+        $table = $zip->getFromName('xl/worksheets/sheet2.xml');
+        $this->assertStringContainsString('state="frozen"', $table);
+        $this->assertStringContainsString('<autoFilter ref="A1:F2"/>', $table);
+        $this->assertStringContainsString('FCE7EF', $zip->getFromName('xl/styles.xml'));
+        $zip->close();
     }
 
     #[Test]
@@ -135,9 +154,14 @@ class ReportTest extends ControlTestCase
 
         $sheets = $this->sheets($this->report('commissions', '2026-12')->assertOk()->assertDownload('traigo-comisiones-2026-12.xlsx'));
 
-        $this->assertSame(['Por persona', 'Por producto', 'Detalle', 'Liquidación'], array_keys($sheets));
+        $this->assertSame(['Resumen', 'Por persona', 'Por producto', 'Detalle', 'Liquidación'], array_keys($sheets));
         $this->assertSame(['Alison', 1, 0, 8.7], [$sheets['Por persona'][1][0], (int) $sheets['Por persona'][1][1], (int) $sheets['Por persona'][1][2], (float) $sheets['Por persona'][1][3]]);
         $this->assertSame(['Alison', '8107', 2], [$sheets['Por producto'][1][0], (string) $sheets['Por producto'][1][1], (int) $sheets['Por producto'][1][3]]);
+        $this->act("orders/{$sale['order']}/return", ['reason' => 'Devolución'])->assertNoContent();
+        $split = $this->sheets($this->report('commissions', '2026-12', options: ['separate_adjustments' => 1])->assertOk());
+        $this->assertSame(['Resumen', 'Por persona', 'Por producto', 'Detalle', 'Ajustes y devoluciones', 'Liquidación'], array_keys($split));
+        $this->assertSame(['Tipo', 'Venta'], array_column($split['Detalle'], 5));
+        $this->assertSame(['Tipo', 'Ajuste'], array_column($split['Ajustes y devoluciones'], 5));
     }
 
     #[Test]
@@ -150,5 +174,6 @@ class ReportTest extends ControlTestCase
         $this->report('commissions', 'dic')->assertUnprocessable();
         $this->report('otro', '1')->assertNotFound();
         $this->report('week', '1', 'ALI-04')->assertForbidden();
+        $this->report('week', '1', 'ALI-04', ['preview' => 1])->assertForbidden();
     }
 }

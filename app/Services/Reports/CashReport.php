@@ -19,19 +19,22 @@ final class CashReport
         'rejected' => 'Rechazado', 'reversed' => 'Devuelto',
     ];
 
-    public static function of(string $date): Workbook
+    public static function of(string $date, bool $summary = false, bool $onlyDifferences = false): Workbook
     {
         $day = CashDay::show($date);
+        $book = (new Workbook)->summary('TRAIGO · Caja', self::summaryRows($date, $day));
+        if ($summary) {
+            return $book;
+        }
         $closing = $day['closing_id'] === null ? null : DB::table('cash_closings as c')
             ->leftJoin('users as v', 'v.id_user', '=', 'c.validated_by')
             ->where('c.id_cash_closing', $day['closing_id'])
             ->first(['c.validated_at', 'v.name as reviewer']);
 
-        return (new Workbook)
-            ->sheet('Caja', [
+        return $book->sheet('Caja', [
                 ['Forma de pago', 16], ['Pedidos', 9], ['Según pedidos Bs', 17, 'money'],
                 ['Recibido Bs', 13, 'money'], ['Diferencia Bs', 13, 'money'], ['Nota', 40],
-            ], self::lines($day))
+            ], self::lines($day, $onlyDifferences))
             ->sheet('Cierre', [['Concepto', 24], ['Detalle', 60]], [
                 ['Fecha', Workbook::date($date)],
                 ['Estado', self::STATUS[$day['status']]],
@@ -41,7 +44,7 @@ final class CashReport
                 ['Revisado por', $closing?->reviewer],
                 ['Revisado el', Workbook::dateTime($closing?->validated_at)],
                 ['Observación de Jime', $day['review_note']],
-            ])
+            ], filter: false)
             ->sheet('Cobros', [
                 ['Pedido', 10], ['Cliente', 28], ['Vendedor', 14], ['Forma', 13], ['Monto Bs', 13, 'money'],
                 ['Estado', 14], ['Llegó el', 17],
@@ -58,12 +61,31 @@ final class CashReport
             ], $day['pending']));
     }
 
-    private static function lines(array $day): array
+    public static function summaryRows(string $date, ?array $day = null): array
     {
-        $rows = [];
-        $totals = [0, 0, null];
+        $day ??= CashDay::show($date);
+        $totals = self::totals($day['lines']);
 
-        foreach ($day['lines'] as $line) {
+        return [
+            ['Fecha', Workbook::date($date)],
+            ['Estado', self::STATUS[$day['status']]],
+            ['Pedidos cobrados', $day['paid_orders']],
+            ['Por cobrar', $day['pending_orders']],
+            ['Según pedidos Bs', Workbook::money($totals['expected'])],
+            ['Recibido Bs', Workbook::money($totals['counted'])],
+            ['Diferencia Bs', $totals['counted'] === null ? null : Workbook::money($totals['counted'] - $totals['expected'])],
+        ];
+    }
+
+    private static function lines(array $day, bool $onlyDifferences): array
+    {
+        $lines = $onlyDifferences
+            ? array_filter($day['lines'], fn (array $line) => $line['counted'] !== null
+                && Money::toCents($line['counted']) !== Money::toCents($line['expected']))
+            : $day['lines'];
+        $rows = [];
+
+        foreach ($lines as $line) {
             $expected = Money::toCents($line['expected']);
             $counted = $line['counted'] === null ? null : Money::toCents($line['counted']);
             $rows[] = [
@@ -74,23 +96,36 @@ final class CashReport
                 $counted === null ? null : Workbook::money($counted - $expected),
                 $line['note'],
             ];
-            $totals[0] += $line['orders_count'];
-            $totals[1] += $expected;
-            if ($counted !== null) {
-                $totals[2] = ($totals[2] ?? 0) + $counted;
-            }
         }
 
+        if ($onlyDifferences && $rows === []) {
+            return [[$day['status'] === 'open' ? 'Sin conteo para comparar' : 'Sin diferencias registradas']];
+        }
+        $totals = self::totals($lines);
         $rows[] = [
-            'Total',
-            $totals[0],
-            Workbook::money($totals[1]),
-            Workbook::money($totals[2]),
-            $totals[2] === null ? null : Workbook::money($totals[2] - $totals[1]),
+            $onlyDifferences ? 'Total filtrado' : 'Total',
+            $totals['orders'],
+            Workbook::money($totals['expected']),
+            Workbook::money($totals['counted']),
+            $totals['counted'] === null ? null : Workbook::money($totals['counted'] - $totals['expected']),
             null,
         ];
 
         return $rows;
+    }
+
+    private static function totals(array $lines): array
+    {
+        $totals = ['orders' => 0, 'expected' => 0, 'counted' => null];
+        foreach ($lines as $line) {
+            $totals['orders'] += $line['orders_count'];
+            $totals['expected'] += Money::toCents($line['expected']);
+            if ($line['counted'] !== null) {
+                $totals['counted'] = ($totals['counted'] ?? 0) + Money::toCents($line['counted']);
+            }
+        }
+
+        return $totals;
     }
 
     /** Los del cierre enviado; si está abierto, los que entrarían. */

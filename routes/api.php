@@ -34,6 +34,7 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
     Route::get('me', [AuthController::class, 'me']);
     Route::get('me/attendance', [AttendanceController::class, 'index']);
     Route::get('me/attendance/history', [AttendanceController::class, 'history']);
+    Route::get('me/attendance/periods', [AttendanceController::class, 'periods']);
     Route::put('attendance/site', [AttendanceController::class, 'configure'])->middleware('role:control,management');
     Route::post('me/attendance', [AttendanceController::class, 'store'])->withoutMiddleware('idempotent');
 

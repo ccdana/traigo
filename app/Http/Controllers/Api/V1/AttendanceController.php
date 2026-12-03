@@ -51,4 +51,12 @@ final class AttendanceController
         return response()->json(['data' => $attendance->mark($request->user(), $key, $input)])
             ->header('Cache-Control', 'private, no-store');
     }
+
+    public function periods(Request $request, Attendance $attendance): JsonResponse
+    {
+        $data = $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
+
+        return Responses::paginated($attendance->periods($request->user(), $data['page'] ?? 1), Attendance::periodItem(...))
+            ->header('Cache-Control', 'private, no-store');
+    }
 }

@@ -31,16 +31,20 @@ final class WeekReport
         'late' => 'Fuera de plazo', 'not_validated' => 'No validada',
     ];
 
-    public static function of(BonusWeek $week): Workbook
+    public static function of(BonusWeek $week, bool $summary = false, bool $includeDeliverables = true): Workbook
     {
         $bonus = WeekBonusData::of($week);
+        $book = (new Workbook)->summary('TRAIGO · Semana', self::summaryRows($week, $bonus));
+        if ($summary) {
+            return $book;
+        }
+
         $frozen = in_array($bonus->status, WeekLock::FROZEN, true);
         $compliance = $frozen
             ? DB::table('weekly_member_results')->where('week_id', $week->getKey())->get()->keyBy('user_id')
             : Compliance::members($week)->keyBy('user_id');
 
-        $book = (new Workbook)
-            ->sheet('Cierre', [['Concepto', 28], ['Detalle', 60]], self::closing($week, $bonus))
+        $book->sheet('Cierre', [['Concepto', 28], ['Detalle', 60]], self::closing($week, $bonus), filter: false)
             ->sheet('KPI', [
                 ['Integrante', 16], ['Indicador', 44], ['Cómo se verifica', 44], ['Meta', 10],
                 ['Real', 10], ['Peso %', 9], ['Avance %', 10], ['Aporta %', 10],
@@ -66,7 +70,7 @@ final class WeekReport
                 ['Estado', 12], ['Referencia', 18], ['Llegó el', 17], ['Revisado por', 14], ['Cuenta para el bono', 18],
             ], self::payments($week));
 
-        if ($week->requires_system_deliverables) {
+        if ($includeDeliverables && $week->requires_system_deliverables) {
             $book->sheet('Entregas', [['Integrante', 16], ['Entrega', 60], ['Vence', 12], ['Fecha real', 12], ['Estado', 14]],
                 SystemDeliverable::query()->with('member')->where('week_id', $week->getKey())->orderBy('sort_order')->get()
                     ->map(fn (SystemDeliverable $deliverable) => [
@@ -79,6 +83,23 @@ final class WeekReport
         }
 
         return $book;
+    }
+
+    public static function summaryRows(BonusWeek $week, ?WeekBonusData $bonus = null): array
+    {
+        $bonus ??= WeekBonusData::of($week);
+
+        return [
+            ['Período', "{$week->number} · {$week->label}"],
+            ['Estado', self::STATUS[$bonus->status]],
+            ['Meta Bs', Workbook::money($week->sales_target_bs)],
+            ['Cobrado Bs', Workbook::money($bonus->collected)],
+            ['Avance %', (float) $bonus->achievementPct],
+            ['Bono alcanzado', self::TIERS[$bonus->tier]],
+            ['Fondo Bs', Workbook::money($bonus->fund)],
+            ['A pagar Bs', Workbook::money($bonus->shareOf('passes'))],
+            ['No distribuido Bs', Workbook::money($bonus->fund - $bonus->shareOf('passes'))],
+        ];
     }
 
     private static function closing(BonusWeek $week, WeekBonusData $bonus): array

@@ -40,6 +40,26 @@ final class Attendance
         ];
     }
 
+    public function periods(User $user, int $page): LengthAwarePaginator
+    {
+        return DB::table('attendance_attempts as first')
+            ->leftJoin('attendance_attempts as finish', 'finish.entry_attempt_id', '=', 'first.id_attempt')
+            ->where('first.actor_id', $user->getKey())
+            ->where('first.outcome', 'accepted')
+            ->whereNull('first.entry_attempt_id')
+            ->orderByDesc('first.received_at')->orderByDesc('first.id_attempt')
+            ->paginate(20, ['first.id_attempt', 'first.kind', 'first.received_at', 'finish.received_at as exit_at'], 'page', $page);
+    }
+
+    public static function periodItem(object $period): array
+    {
+        return [
+            'id' => (string) $period->id_attempt,
+            'entry_at' => $period->kind === 'entry' ? Dates::toApi($period->received_at) : null,
+            'exit_at' => Dates::toApi($period->kind === 'exit' ? $period->received_at : $period->exit_at),
+        ];
+    }
+
     public function status(User $user): array
     {
         $now = now();
@@ -63,6 +83,7 @@ final class Attendance
             'entry_at' => Dates::toApi($marks->get('entry')),
             'exit_at' => Dates::toApi($marks->get('exit')),
             'last_mark_id' => $latest === null ? null : (string) $latest->id_attempt,
+            'active_entry_id' => $latest?->kind === 'entry' ? (string) $latest->id_attempt : null,
             'active_entry_at' => $latest?->kind === 'entry' ? Dates::toApi($latest->received_at) : null,
             'next_kind' => $fence === null ? null : self::nextKind($latest),
         ];
@@ -161,6 +182,9 @@ final class Attendance
             $fix = Carbon::parse($input['captured_at']);
             DB::table('attendance_sites')->where('code', self::SITE_CODE)->sharedLock()->first();
             $received = now();
+            if ($latest !== null && $received->lt(Carbon::parse($latest->received_at))) {
+                throw ApiException::conflict('mark_state_changed', 'No se pudo confirmar la hora. Intenta de nuevo.');
+            }
             $fence = $this->currentFence($received);
             $accuracy = max(0.001, round((float) $input['accuracy_m'], 3));
             $distance = $fence === null ? null : round(self::distance(
@@ -184,6 +208,7 @@ final class Attendance
                 'client_uuid' => $clientKey,
                 'geofence_id' => $fence?->id_geofence,
                 'kind' => $kind,
+                'entry_attempt_id' => $reason === null && $kind === 'exit' ? $latest->id_attempt : null,
                 'received_at' => self::timestamp($received),
                 'fix_captured_at' => $reason === null ? self::timestamp($fix) : null,
                 'distance_m' => $reason === null ? $distance : null,
@@ -219,10 +244,10 @@ final class Attendance
             'message' => match ($reason) {
                 'entry_required' => 'Primero marca una entrada.',
                 'exit_required' => 'Marca la salida de tu entrada anterior.',
-                'site_unconfigured' => 'La sede aún no tiene un rango de asistencia configurado.',
-                'stale_location' => 'La ubicación ya no está vigente. Vuelve a marcar y revisa la hora del teléfono.',
-                'poor_accuracy' => 'La ubicación es demasiado imprecisa. Activa la ubicación precisa y vuelve a intentar.',
-                'outside_site' => 'La ubicación no se pudo verificar dentro del rango de la sede.',
+                'site_unconfigured' => 'Aún falta configurar la sede.',
+                'stale_location' => 'Vuelve a marcar y revisa la hora del teléfono.',
+                'poor_accuracy' => 'Activa la ubicación precisa y vuelve a intentar.',
+                'outside_site' => 'Acércate a la sede y vuelve a intentar.',
                 default => 'Asistencia registrada.',
             },
         ];
