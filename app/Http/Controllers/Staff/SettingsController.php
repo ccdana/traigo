@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Services\Store\PaymentQr;
 use App\Services\Store\SettingsEditor;
+use App\Services\Store\StoreSettings;
 use App\Support\WebPhone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -15,9 +16,12 @@ class SettingsController extends Controller
 {
     public function __construct(private readonly SettingsEditor $settings) {}
 
-    public function edit(): View
+    public function edit(StoreSettings $store): View
     {
-        return view('staff.settings', ['values' => $this->settings->all()]);
+        return view('staff.settings', [
+            'values' => $this->settings->all(),
+            'qrUrl' => $store->paymentQrUrl(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse

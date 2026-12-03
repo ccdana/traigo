@@ -200,6 +200,15 @@ npm run build
 La tienda requiere que Dirección cargue el QR de pago en el panel y que haya
 stock disponible para recibir pedidos.
 
+Sin `CLOUDINARY_URL`, los archivos subidos se guardan localmente en
+`storage/app/public`. Ejecuta `php artisan storage:link` para publicar las
+fotos de productos en cada instalación. El QR bancario local se sirve desde
+TRAIGO y su archivo debe existir en `storage/app/public/qr` de la instalación
+que atiende la solicitud. Si dos equipos comparten la base pero ejecutan
+instancias distintas de Laravel, también necesitan compartir ese
+almacenamiento o usar la misma nube de Cloudinary. Git no incluye los archivos
+subidos.
+
 ### Tienda y administración web
 
 La web admite clientes y Dirección. En `/registro`, el cliente confirma su

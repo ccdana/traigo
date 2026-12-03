@@ -258,10 +258,19 @@ class StaffAdminTest extends WebTestCase
             ->assertSessionHasNoErrors();
 
         $url = json_decode(DB::table('settings')->where('key', 'payment_qr_url')->value('value'));
-        $this->assertNotEmpty($url);
+        $filename = basename($url);
+        Storage::disk('public')->assertExists('qr/'.$filename);
         $this->assertDatabaseHas('audit_logs', [
             'entity_type' => 'settings', 'entity_id' => 'payment_qr_url', 'actor_id' => $this->member('DIR-08')->getKey(),
         ]);
+
+        DB::table('settings')->where('key', 'payment_qr_url')
+            ->update(['value' => json_encode('http://otra-pc.test:8019/storage/qr/'.$filename)]);
+
+        $preview = '/qr-de-pago/'.$filename;
+        $this->get('/equipo/configuracion')->assertOk()->assertSee('src="'.$preview.'"', false);
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get('/qr-de-pago/'.str_repeat('a', 24).'.png')->assertNotFound();
     }
 
     #[Test]

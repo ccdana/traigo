@@ -4,6 +4,7 @@ namespace App\Services\Store;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
@@ -13,6 +14,8 @@ use Throwable;
  */
 class StoreSettings
 {
+    public const PAYMENT_QR_FILENAME = '[a-z0-9]{24}\.(?:jpg|jpeg|png|webp)';
+
     /** @var array<string, mixed>|null */
     private ?array $values = null;
 
@@ -44,7 +47,19 @@ class StoreSettings
     {
         $url = $this->get('payment_qr_url');
 
-        return is_string($url) && $url !== '' ? $url : null;
+        if (! is_string($url) || $url === '') {
+            return null;
+        }
+
+        $path = parse_url($url, PHP_URL_PATH);
+        if (is_string($path)
+            && preg_match('~(?:^|/)storage/qr/('.self::PAYMENT_QR_FILENAME.')$~D', $path, $local)
+            && Storage::disk('public')->exists('qr/'.$local[1])) {
+            // La misma base puede conservar una URL escrita desde otra PC o con otro puerto.
+            return route('store.payment-qr', ['image' => $local[1]], absolute: false);
+        }
+
+        return $url;
     }
 
     /** Sin un QR cargado la tienda no recibe pedidos: no habría cómo pagarlos. */
