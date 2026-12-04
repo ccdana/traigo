@@ -42,12 +42,12 @@
         <use href="#delivery-tree" x="558" y="244"/><use href="#delivery-tree" x="538" y="323"/>
         <use href="#delivery-tree" x="567" y="59"/>
         <path data-delivery-track pathLength="1" d="{{ $street }}"/>
-        <g data-delivery-runner transform="translate(496 84)" stroke="var(--color-ink)" stroke-width="2">
+        <g data-delivery-runner transform="translate(496 84)" stroke="#150a3b" stroke-width="2">
             <rect x="-18" y="-7" width="36" height="14" rx="4" fill="var(--color-brand)"/>
             <rect x="7" y="-4" width="7" height="8" rx="2" fill="var(--color-cyan)" stroke="none"/>
         </g>
         <g data-delivery-parcel transform="translate(523 74)">
-            <rect x="-5" y="-5" width="10" height="10" rx="1" fill="#ffdf9a" stroke="var(--color-ink)"/>
+            <rect x="-5" y="-5" width="10" height="10" rx="1" fill="#ffdf9a" stroke="#150a3b"/>
             <path d="M0-4V4" stroke="#ba7cf4" stroke-width="2"/>
         </g>
     </svg>

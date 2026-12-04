@@ -7,20 +7,20 @@
 
     <ul class="mt-4 flex flex-wrap gap-2">
         @foreach ($statuses as $value => $label)
-            <li><a href="{{ route('staff.quotes.index', ['estado' => $value]) }}" @class([$status === $value ? 'chip-active' : 'chip bg-white'])>{{ $label }}</a></li>
+            <li><a href="{{ route('staff.quotes.index', ['estado' => $value]) }}" @class([$status === $value ? 'chip-active' : 'chip bg-surface'])>{{ $label }}</a></li>
         @endforeach
     </ul>
 
     <ul class="mt-4 space-y-3">
         @forelse ($quotes as $quote)
-            <li class="bg-white p-4">
+            <li class="bg-surface p-4">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 class="text-lg">{{ $quote->name }}</h2>
                     <p class="eyebrow">{{ Dates::short($quote->created_at) }}{{ $quote->assigned_name ? " · {$quote->assigned_name}" : '' }}</p>
                 </div>
                 <p class="mt-1 text-sm">WhatsApp:
                     @php($digits = preg_replace('/\D/', '', $quote->phone))
-                    <a class="font-medium text-brand underline" href="https://wa.me/{{ strlen($digits) === 8 && ! str_starts_with($quote->phone, '+') ? '591'.$digits : $digits }}" target="_blank" rel="noopener noreferrer">{{ $quote->phone }}</a>
+                    <a class="font-medium text-accent underline" href="https://wa.me/{{ strlen($digits) === 8 && ! str_starts_with($quote->phone, '+') ? '591'.$digits : $digits }}" target="_blank" rel="noopener noreferrer">{{ $quote->phone }}</a>
                 </p>
                 <p class="mt-2 text-sm whitespace-pre-line text-muted">{{ $quote->message }}</p>
 
@@ -39,7 +39,7 @@
                 @endif
             </li>
         @empty
-            <li class="bg-white p-6 text-sm text-muted">No hay cotizaciones en esta lista.</li>
+            <li class="bg-surface p-6 text-sm text-muted">No hay cotizaciones en esta lista.</li>
         @endforelse
     </ul>
 

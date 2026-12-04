@@ -5,9 +5,15 @@
 @import './store-scenes.css';
 @import './admin.css';
 @import './delivery-map.css';
+@import './catalog.css';
+@import './upload.css';
+@import './theme.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+
+/* «dark:» sigue al botón de la web, no solo al sistema. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /* Identidad de Traigo, tomada de los mockups. Cambiar un color aquí lo cambia en toda la web. */
 @theme {
@@ -16,6 +22,11 @@
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
     --color-brand: #5f11fa;
+    --color-page: #ffffff;
+    --color-surface: #ffffff;
+    --color-accent: #5f11fa;
+    --color-accent-strong: #4e0acf;
+    --color-band: #150a3b;
     --color-brand-dark: #4e0acf;
     --color-ink: #150a3b;
     --color-muted: #6b6785;
@@ -26,6 +37,7 @@
     --color-lilac: #a83ffe;
     --color-campaign: #f5effd;
     --color-scene-line: #bc9fef;
+    --color-upload-edge: #a88bf0;
 
     --color-art-lilac: #e4dcff;
     --color-art-sky: #cdeffc;
@@ -41,7 +53,7 @@
 
 @layer base {
     body {
-        @apply bg-white font-sans text-ink antialiased;
+        @apply bg-page font-sans text-ink antialiased;
     }
 
     h1,
@@ -51,7 +63,7 @@
     }
 
     :focus-visible {
-        @apply outline-2 outline-offset-2 outline-brand;
+        @apply outline-2 outline-offset-2 outline-accent;
     }
 }
 
@@ -75,7 +87,7 @@
     }
 
     .btn-dark {
-        @apply btn cut bg-ink text-white hover:bg-brand;
+        @apply btn cut bg-ink text-page hover:bg-brand hover:text-white;
     }
 
     .btn-soft {
@@ -95,7 +107,7 @@
     }
 
     .chip-active {
-        @apply chip cut bg-ink pr-4 text-white hover:bg-ink;
+        @apply chip cut bg-ink pr-4 text-page hover:bg-ink;
     }
 
     .badge {

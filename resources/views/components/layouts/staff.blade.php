@@ -8,27 +8,30 @@
     <link rel="icon" type="image/png" href="{{ asset('brand/traigo-mark.png') }}">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $title }} · Panel Traigo</title>
+    <x-theme-script />
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="admin-shell min-h-screen">
-    <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Saltar al contenido</a>
+    <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-page">Saltar al contenido</a>
 
     <header class="admin-header">
         <div class="admin-header-inner">
             <a href="{{ route('staff.dashboard') }}" class="admin-brand" aria-label="TRAIGO Administración">
-                <img src="{{ asset('brand/traigo-logo.png') }}" alt="TRAIGO" width="683" height="186">
+                <img src="{{ asset('brand/traigo-logo.png') }}" alt="TRAIGO" width="683" height="186" class="logo-light">
+                <img src="{{ asset('brand/traigo-logo-dark.png') }}" alt="TRAIGO" width="683" height="186" class="logo-dark">
                 <span>Panel de Dirección</span>
             </a>
-            @auth
-                <div class="admin-session">
+            <div class="admin-session">
+                <x-theme-toggle />
+                @auth
                     <span>{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('staff.logout') }}">
                         @csrf
                         <button type="submit">Salir</button>
                     </form>
-                </div>
-            @endauth
+                @endauth
+            </div>
         </div>
     </header>
 

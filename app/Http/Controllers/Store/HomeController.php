@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Services\Store\CatalogResults;
 use App\Services\Store\GiftCalendar;
 use App\Services\Store\StoreCatalog;
 use App\Services\Store\StoreSettings;
@@ -14,25 +15,15 @@ class HomeController extends Controller
     public function __invoke(
         Request $request,
         StoreCatalog $catalog,
+        CatalogResults $results,
         GiftCalendar $calendar,
         StoreSettings $settings,
     ): View {
-        // Los filtros vienen en la dirección: un valor raro se ignora.
-        $budget = (int) $request->query('presupuesto');
-        $budget = in_array($budget, StoreCatalog::GIFT_BUDGETS, true) ? $budget : null;
-
-        $audiences = $catalog->giftAudiences();
-        $audience = $request->query('para');
-        $audience = is_string($audience) && isset($audiences[$audience]) ? $audience : null;
-
         return view('store.home', [
-            'gifts' => $catalog->gifts($budget, $audience),
-            'budget' => $budget,
-            'audience' => $audience,
-            'audiences' => $audiences,
+            ...$results->data($request),
             'doors' => $calendar->doors(),
             'categories' => $catalog->categories(),
-            'wholesaleMinimums' => $catalog->wholesaleMinimums(),
+            'wholesale' => $catalog->wholesaleByCategory(),
             'countdown' => $settings->countdown(),
         ]);
     }

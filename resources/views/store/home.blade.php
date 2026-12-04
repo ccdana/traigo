@@ -1,4 +1,3 @@
-@use('App\Services\Store\StoreCatalog')
 @use('App\Support\Money')
 
 <x-layouts.store>
@@ -40,46 +39,28 @@
 
     <x-store.holiday-feature :offer="collect($doors)->first(fn ($door) => $door['card']?->isAvailable())" />
 
-    {{-- Guía de regalos --}}
-    <section id="regalos" class="wrap scroll-mt-4 py-8" aria-labelledby="titulo-regalos">
-        <div class="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+    {{-- Guía de regalos: buscador y filtros sobre todo el catálogo. --}}
+    <section id="regalos" class="wrap scroll-mt-4 py-8" aria-labelledby="titulo-regalos" data-catalog>
+        <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
             <h2 id="titulo-regalos" class="section-arrival text-2xl sm:text-3xl" data-scroll-reveal>¿Qué regalo?</h2>
-            <a class="text-sm font-semibold text-brand underline underline-offset-4" href="#como-comprar">Cómo comprar</a>
+            <a class="text-sm font-semibold text-accent underline underline-offset-4" href="#como-comprar">Cómo comprar</a>
         </div>
 
-        <div class="mt-5 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
-            <div class="space-y-5">
-                <div>
-                    <p class="mb-2 text-sm font-semibold" id="gift-budget">Presupuesto</p>
-                    <ul class="shop-filters flex flex-wrap gap-2 lg:flex-col lg:items-start" aria-labelledby="gift-budget">
-                        <li><a @class([$budget === null ? 'chip-active' : 'chip']) @if ($budget === null) aria-current="true" @endif href="{{ route('store.home', array_filter(['para' => $audience])) }}#regalos">Todos</a></li>
-                        @foreach (StoreCatalog::GIFT_BUDGETS as $option)
-                            <li><a @class([$budget === $option ? 'chip-active' : 'chip']) @if ($budget === $option) aria-current="true" @endif href="{{ route('store.home', array_filter(['presupuesto' => $option, 'para' => $audience])) }}#regalos">{{ $option === 250 ? 'Bs 250 en adelante' : 'Hasta Bs '.$option }}</a></li>
-                        @endforeach
-                    </ul>
-                </div>
-                @if ($audiences)
-                    <div>
-                        <p class="mb-2 text-sm font-semibold" id="gift-for">Para quién</p>
-                        <ul class="shop-filters flex flex-wrap gap-2" aria-labelledby="gift-for">
-                            <li><a @class([$audience === null ? 'chip-active' : 'chip']) @if ($audience === null) aria-current="true" @endif href="{{ route('store.home', array_filter(['presupuesto' => $budget])) }}#regalos">Todos</a></li>
-                            @foreach ($audiences as $value => $label)
-                                <li><a @class([$audience === $value ? 'chip-active' : 'chip']) @if ($audience === $value) aria-current="true" @endif href="{{ route('store.home', array_filter(['presupuesto' => $budget, 'para' => $value])) }}#regalos">{{ $label }}</a></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-            </div>
+        <form action="{{ route('store.home') }}#regalos" method="get" role="search" class="catalog-search" data-catalog-form="{{ route('store.catalog') }}">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <label for="catalog-q" class="sr-only">Buscar en el catálogo</label>
+            <input id="catalog-q" type="search" name="q" value="{{ $filters->search }}" maxlength="60" autocomplete="off" enterkeyhint="search" placeholder="Busca en el catálogo: maceta, tomatodo, muñeca…" data-short-placeholder="Busca en el catálogo">
+            @foreach (array_filter(['presupuesto' => $budget, 'para' => $audience]) as $name => $value)
+                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+            @endforeach
+            <a href="{{ $filters->url(['q' => null]) }}" class="catalog-clear" data-catalog-clear @if ($filters->search === '') hidden @endif>Limpiar <span aria-hidden="true">✕</span></a>
+            <button type="submit" class="sr-only">Buscar</button>
+        </form>
 
-            @if ($gifts->isEmpty())
-                <p class="bg-soft p-6 text-sm text-muted">No encontramos regalos con ese filtro. Prueba con otro presupuesto.</p>
-            @else
-                <ul class="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3">
-                    @foreach ($gifts as $product)
-                        <li class="flex min-w-0"><x-store.product-card :product="$product" class="w-full" /></li>
-                    @endforeach
-                </ul>
-            @endif
+        <p class="sr-only" role="status" data-catalog-status></p>
+        <p class="catalog-error" role="alert" data-catalog-error hidden>No pudimos buscar. Revisa tu conexión y presiona Enter para intentar otra vez.</p>
+        <div data-catalog-results>
+            @include('store.partials.catalog-results')
         </div>
     </section>
 
@@ -122,27 +103,37 @@
     </section>
 
     {{-- Por mayor --}}
-    <section id="por-mayor" class="scroll-mt-4 bg-art-lilac text-ink">
-        <div class="wrap grid gap-8 py-10 md:grid-cols-2">
-            <div class="space-y-3">
-                <h2 class="section-arrival text-2xl sm:text-3xl" data-scroll-reveal>¿Regalos de empresa o para revender?</h2>
-                <p class="max-w-md text-sm text-ink/80">El precio por mayor se aplica solo al llevar el mínimo de un mismo código. No hay un monto mínimo de pedido.</p>
-                <a href="{{ route('store.wholesale.show') }}" class="btn import-primary">Ver precios por mayor</a>
-            </div>
-            <dl class="self-center">
-                @foreach ($wholesaleMinimums as $minimum)
-                    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-brand/20 py-3">
-                        <dt class="font-display font-semibold">{{ $minimum->name }}</dt>
-                        <dd class="font-mono text-sm">
-                            @if ($minimum->min_qty === $minimum->max_qty)
-                                desde {{ $minimum->min_qty }} u. del mismo código
-                            @else
-                                desde {{ $minimum->min_qty }} a {{ $minimum->max_qty }} u. según el modelo
-                            @endif
-                        </dd>
-                    </div>
-                @endforeach
-            </dl>
+    <section id="por-mayor" class="wholesale-band scroll-mt-4" aria-labelledby="wholesale-title">
+        <div class="wrap">
+            <header>
+                <h2 id="wholesale-title">Más llevas, <span>menos pagas</span></h2>
+                <a href="{{ route('store.wholesale.show') }}" class="btn cut wholesale-action">Ver precios por mayor <span aria-hidden="true">→</span></a>
+            </header>
+            @if ($wholesale->isNotEmpty())
+                <ul class="wholesale-grid">
+                    @foreach ($wholesale as $category)
+                        <li>
+                            <a class="wholesale-card" href="{{ route('store.category', $category->slug) }}">
+                                <div class="wholesale-photo">
+                                    @if (in_array($category->slug, ['tomatodos', 'macetas', 'juguetes'], true))
+                                        <img src="{{ asset('brand/escenas/'.$category->slug.'.webp') }}" alt="" width="768" height="512" loading="lazy" decoding="async">
+                                    @else
+                                        <x-store.product-art :category="$category->slug" />
+                                    @endif
+                                    @if ($category->discount > 0)
+                                        <p class="wholesale-sticker">Hasta <strong>−{{ $category->discount }}%</strong></p>
+                                    @endif
+                                </div>
+                                <div class="wholesale-info">
+                                    <h3>{{ $category->name }}</h3>
+                                    <p class="wholesale-price"><span>por mayor<br> desde</span> <strong>{{ Money::display(Money::toCents($category->price_bs)) }}</strong></p>
+                                    <p class="wholesale-minimum">mínimos de {{ $category->min_qty === $category->max_qty ? $category->min_qty : $category->min_qty.' a '.$category->max_qty }} u.</p>
+                                </div>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </div>
     </section>
 </x-layouts.store>

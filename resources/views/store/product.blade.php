@@ -52,7 +52,7 @@
 
                 @if ($product->wholesaleCents !== null)
                     <div class="cut bg-soft p-4">
-                        <h2 class="eyebrow mb-2 text-brand">Compra por mayor</h2>
+                        <h2 class="eyebrow mb-2 text-accent">Compra por mayor</h2>
                         <dl class="space-y-1.5 text-sm">
                             <div class="flex justify-between gap-3">
                                 <dt>1 a {{ $product->wholesaleMinQty - 1 }} unidades</dt>
@@ -81,7 +81,7 @@
                 </form>
 
                 @if ($askUrl)
-                    <a href="{{ $askUrl }}" class="inline-block text-sm font-medium text-brand underline" target="_blank" rel="noopener">Consultar por WhatsApp</a>
+                    <a href="{{ $askUrl }}" class="inline-block text-sm font-medium text-accent underline" target="_blank" rel="noopener">Consultar por WhatsApp</a>
                 @endif
 
                 <dl class="text-sm">

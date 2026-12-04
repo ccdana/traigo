@@ -24,7 +24,7 @@
                         </div>
                         <div class="text-right">
                             <p class="font-display text-lg font-bold">{{ Money::display(Money::toCents($order->total_bs)) }}</p>
-                            <p class="text-xs font-medium text-brand">{{ CustomerOrderStatus::label($order->status) }}</p>
+                            <p class="text-xs font-medium text-accent">{{ CustomerOrderStatus::label($order->status) }}</p>
                         </div>
                     </li>
                 @endforeach

@@ -17,7 +17,7 @@
 
     <dl class="mt-5 grid grid-cols-3 gap-3">
         @foreach (['Físico' => $product->stock, 'Reservado' => $product->reserved, 'Disponible' => $available] as $label => $value)
-            <div class="flex flex-col-reverse bg-white p-4">
+            <div class="flex flex-col-reverse bg-surface p-4">
                 <dt class="eyebrow mt-1">{{ $label }}</dt>
                 <dd class="font-display text-3xl font-bold tabular-nums">{{ $value }}</dd>
             </div>
@@ -25,7 +25,7 @@
     </dl>
 
     <div @class(['mt-5 grid items-start gap-5', 'lg:grid-cols-[minmax(0,1fr)_20rem]' => auth()->user()->role->canMoveStock()])>
-        <section aria-labelledby="historial" class="min-w-0 bg-white p-4">
+        <section aria-labelledby="historial" class="min-w-0 bg-surface p-4">
             <h2 id="historial" class="text-xl">Historial (kardex)</h2>
 
             <div class="mt-3 overflow-x-auto">
@@ -62,7 +62,7 @@
         </section>
 
         @if (auth()->user()->role->canMoveStock())
-            <section aria-labelledby="registrar" class="bg-white p-4">
+            <section aria-labelledby="registrar" class="bg-surface p-4">
                 <h2 id="registrar" class="text-xl">Registrar movimiento</h2>
                 <p class="mt-1 text-xs text-muted">El historial no se edita: un error se corrige con otro movimiento.</p>
 

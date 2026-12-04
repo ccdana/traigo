@@ -5,7 +5,7 @@ body { line-height: 1.6; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button, a { touch-action: manipulation; }
 ::selection { background: #0ce8dc; color: #150a3b; }
-.store-header { position: sticky; top: 0; z-index: 30; background: white; }
+.store-header { position: sticky; top: 0; z-index: 30; background: var(--color-page); }
 .store-header-inner {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -28,8 +28,8 @@ button, a { touch-action: manipulation; }
 .btn-primary, .btn-dark, .btn-soft { min-height: 44px; transition: background-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast); }
 .btn-primary:active, .btn-dark:active, .btn-soft:active { transform: translateY(2px); }
 .btn-primary:focus-visible, .btn-dark:focus-visible { clip-path: none; }
-.field { min-height: 46px; border: 1px solid #dcdaea; border-bottom: 2px solid #6b6785; border-radius: 4px 4px 0 0; transition: border-color var(--motion-fast), background-color var(--motion-fast); }
-.field:focus { border-color: #5f11fa; background: white; }
+.field { min-height: 46px; border: 1px solid var(--color-line); border-bottom: 2px solid var(--color-muted); border-radius: 4px 4px 0 0; transition: border-color var(--motion-fast), background-color var(--motion-fast); }
+.field:focus { border-color: var(--color-accent); background: var(--color-surface); }
 .field[aria-invalid="true"], .field:user-invalid {
     border-color: var(--color-danger);
     background-color: var(--color-danger-soft);
@@ -41,7 +41,7 @@ button, a { touch-action: manipulation; }
 .phone-inputs > div { min-width: 0; }
 .phone-label { display: block; margin: .25rem 0; font-size: .82rem; font-weight: 600; }
 .phone-national { position: relative; }
-.phone-national > span { position: absolute; inset: 0 auto 0 .65rem; display: grid; align-items: center; color: var(--color-brand-dark); font-weight: 700; pointer-events: none; }
+.phone-national > span { position: absolute; inset: 0 auto 0 .65rem; display: grid; align-items: center; color: var(--color-accent-strong); font-weight: 700; pointer-events: none; }
 .phone-national > input { padding-inline-start: 3.65rem; }
 .flash-confirmation {
     display: flex;
@@ -51,7 +51,7 @@ button, a { touch-action: manipulation; }
     border: 1px solid #86c4a0;
     border-radius: 5px;
     background: var(--color-ok-soft);
-    color: #155435;
+    color: var(--color-ok);
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -90,23 +90,23 @@ input:focus-visible + .checkout-choice { outline: 2px solid var(--color-brand); 
 @media (min-width: 1024px) and (min-height: 740px) {
     .checkout-summary { position: sticky; top: 7rem; }
 }
-.product-card { padding-bottom: 1rem; border-bottom: 1px solid #dcdaea; }
+.product-card { padding-bottom: 1rem; border-bottom: 1px solid var(--color-line); }
 .product-card h3 { line-height: 1.5; }
-.product-card:focus-within { outline: 2px solid #5f11fa; outline-offset: 5px; }
+.product-card:focus-within { outline: 2px solid var(--color-accent); outline-offset: 5px; }
 .product-card .product-art { margin-bottom: .5rem; }
 .product-art > img, .product-art > svg { transition: transform 400ms var(--ease-out); }
-.product-discover { display: flex; justify-content: space-between; align-items: center; color: #5f11fa; font-weight: 600; font-size: .75rem; margin-top: .5rem; }
+.product-discover { display: flex; justify-content: space-between; align-items: center; color: var(--color-accent); font-weight: 600; font-size: .75rem; margin-top: .5rem; }
 .product-discover > span { font-size: 1.25rem; transition: transform var(--motion-normal); }
-.offer-calendar { border: 1px solid #dcdaea; background: #dcdaea; }
-.offer-calendar > li { padding: .85rem; }
+.offer-calendar { border: 1px solid var(--color-line); background: var(--color-line); }
+.offer-calendar > li { padding: .85rem; background: var(--color-page); }
 .offer-calendar > li:has(a):hover { background: #4e0acf; }
-.offer-calendar > li:not(:has(a)) { background: #f2f1f8; }
+.offer-calendar > li:not(:has(a)) { background: var(--color-soft); }
 .store-shell footer { border-top: 6px solid #0ce8dc; }
 .store-shell aside[aria-labelledby] { border-top: 4px solid #5f11fa; clip-path: none; }
 .admin-shell main table { font-variant-numeric: tabular-nums; }
-.admin-shell main th { padding-block: 1rem; color: #6b6785; font-weight: 600; }
+.admin-shell main th { padding-block: 1rem; color: var(--color-muted); font-weight: 600; }
 .admin-shell main tbody tr { transition: background-color var(--motion-fast); }
-.admin-shell main tbody tr:hover, .admin-shell main tbody tr:focus-within { background: #f2f1f8; }
+.admin-shell main tbody tr:hover, .admin-shell main tbody tr:focus-within { background: var(--color-soft); }
 .admin-shell main section:has(table) { min-width: 0; }
 [data-feedback] { animation: feedback-in 300ms var(--ease-out); }
 [data-delivery-address]:not([hidden]) { animation: feedback-in 240ms var(--ease-out); }

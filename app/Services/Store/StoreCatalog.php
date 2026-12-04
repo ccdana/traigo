@@ -85,22 +85,45 @@ final class StoreCatalog
     }
 
     /**
-     * «¿Qué regalo?»: primero lo que hay en stock, de menor a mayor precio.
+     * «¿Qué regalo?»: busca en todo el catálogo. Primero lo que hay en stock,
+     * de menor a mayor precio.
      *
      * @return Collection<int, ProductCard>
      */
-    public function gifts(?int $budget, ?string $audience, int $limit = 12): Collection
+    public function gifts(GiftFilters $filters): Collection
     {
-        $products = $this->query()
-            ->when($budget !== null, fn (Builder $q) => $q->whereRaw(self::PRICE.($budget === 250 ? ' >= ?' : ' <= ?'), [$budget]))
-            ->when($audience !== null, fn (Builder $q) => $q->where('products.gift_audience', $audience))
+        $products = $this->giftQuery($filters)
             ->orderByRaw('(coalesce(inventory.stock, 0) - coalesce(inventory.reserved, 0) > 0) desc')
             ->orderByRaw(self::PRICE)
             ->orderBy('products.item_code')
-            ->limit($limit)
+            ->limit($filters->shown)
             ->get();
 
         return $this->cards($products);
+    }
+
+    /** Cuántos productos cumplen los filtros, sin importar cuántos se muestran. */
+    public function countGifts(GiftFilters $filters): int
+    {
+        return $this->giftQuery($filters)->count();
+    }
+
+    /** @return Builder<Product> */
+    private function giftQuery(GiftFilters $filters): Builder
+    {
+        $budget = $filters->budget;
+        $text = Product::foldSql("products.name || ' ' || products.item_code || ' ' || coalesce(categories.name, '')");
+
+        $query = $this->query()
+            ->when($budget !== null, fn (Builder $q) => $q->whereRaw(self::PRICE.($budget === 250 ? ' >= ?' : ' <= ?'), [$budget]))
+            ->when($filters->audience !== null, fn (Builder $q) => $q->where('products.gift_audience', $filters->audience));
+
+        // Cada palabra tiene que aparecer en el nombre, el código o la categoría.
+        foreach ($filters->words() as $word) {
+            $query->whereRaw($text.' like ?', ['%'.addcslashes($word, '%_\\').'%']);
+        }
+
+        return $query;
     }
 
     /** Los públicos que de verdad tienen productos: sin datos no hay filtro. */
@@ -144,23 +167,29 @@ final class StoreCatalog
     }
 
     /**
-     * Los mínimos por mayor de cada categoría («desde 6 a 24 unidades»).
+     * El gancho de la venta por mayor de cada categoría: desde qué precio,
+     * cuánto se ahorra como máximo y con qué mínimos.
      *
-     * @return Collection<int, object{name: string, min_qty: int, max_qty: int}>
+     * @return Collection<int, object{name: string, slug: string, min_qty: int, max_qty: int, price_bs: string, discount: int}>
      */
-    public function wholesaleMinimums(): Collection
+    public function wholesaleByCategory(): Collection
     {
         return DB::table('categories')
             ->join('products', 'products.category_id', '=', 'categories.id_category')
             ->where('categories.is_active', true)
             ->where('products.is_active', true)
             ->whereNotNull('products.wholesale_min_qty')
-            ->groupBy('categories.name')
+            ->whereNotNull('products.price_wholesale_bs')
+            ->groupBy('categories.id_category', 'categories.name', 'categories.slug')
+            ->orderByRaw('min(products.price_wholesale_bs)')
             ->orderBy('categories.name')
             ->get([
-                'categories.name',
+                'categories.name', 'categories.slug',
                 DB::raw('min(products.wholesale_min_qty) as min_qty'),
                 DB::raw('max(products.wholesale_min_qty) as max_qty'),
+                DB::raw('min(products.price_wholesale_bs) as price_bs'),
+                // Hacia abajo: la etiqueta no promete más de lo que se ahorra.
+                DB::raw('coalesce(max(floor(100 * (products.price_unit_bs - products.price_wholesale_bs) / nullif(products.price_unit_bs, 0))), 0)::int as discount'),
             ]);
     }
 

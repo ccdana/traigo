@@ -1,0 +1,77 @@
+/*
+ * Modo oscuro: cambian los colores de la identidad, no las reglas. El violeta
+ * de marca se mantiene como fondo; para texto se usa «accent», que aquí se
+ * aclara. El tema lo pone en <html> el componente theme-script.
+ */
+html { color-scheme: light; }
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-page: #100c22;
+    --color-surface: #1a1433;
+    --color-ink: #f2effd;
+    --color-muted: #aca5cc;
+    --color-line: #362c5e;
+    --color-soft: #241c46;
+    --color-campaign: #1b1440;
+    --color-scene-line: #5c479b;
+    --color-upload-edge: #6f55c4;
+    --color-band: #221455;
+
+    --color-accent: #b9a3ff;
+    --color-accent-strong: #d2c4ff;
+
+    --color-art-lilac: #2e2263;
+    --color-art-sky: #143a55;
+    --color-art-mint: #103f3b;
+
+    --color-ok: #6fd69c;
+    --color-warn: #f2b661;
+    --color-danger: #ff949a;
+    --color-ok-soft: #12321f;
+    --color-warn-soft: #3a2a10;
+    --color-danger-soft: #3d171c;
+}
+
+/* De noche un borde claro alrededor del buscador encandila. */
+html[data-theme="dark"] .catalog-search:not(:focus-within) { border-color: var(--color-scene-line); }
+
+/* El mapa dibujado es una ilustración clara: de noche solo se atenúa. */
+html[data-theme="dark"] .delivery-map-art { filter: brightness(.8); }
+html[data-theme="dark"] .import-globe { --globe-dot: #a88cff; --globe-trail: #8a5cff; }
+html[data-theme="dark"] .dashboard-chart-bars > div { background: #8a5cff; }
+
+/* El logo tiene una versión con la bajada en claro. */
+img.logo-dark { display: none; }
+html[data-theme="dark"] img.logo-light { display: none; }
+html[data-theme="dark"] img.logo-dark { display: block; }
+
+.theme-toggle {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--color-soft);
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: background-color var(--motion-fast), transform var(--motion-fast);
+}
+.theme-toggle[hidden] { display: none; }
+.theme-toggle:active { transform: scale(.97); }
+.theme-toggle .theme-icon-sun { display: none; }
+html[data-theme="dark"] .theme-toggle .theme-icon-sun { display: block; }
+html[data-theme="dark"] .theme-toggle .theme-icon-moon { display: none; }
+@media (hover: hover) {
+    .theme-toggle:hover { background: var(--color-line); }
+}
+
+/* Al cambiar de tema todo cambia a la vez, sin transiciones sueltas. */
+html[data-theme-switching] *, html[data-theme-switching] *::before, html[data-theme-switching] *::after { transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-toggle { transition: none; }
+    .theme-toggle:active { transform: none; }
+}

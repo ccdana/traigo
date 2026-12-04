@@ -7,7 +7,7 @@
     </div>
     <x-flash class="mt-4" />
 
-    <form method="GET" class="mt-4 grid gap-3 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+    <form method="GET" class="mt-4 grid gap-3 bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
         <div>
             <label for="buscar" class="eyebrow">Buscar por nombre o ITEM</label>
             <input id="buscar" type="search" name="buscar" value="{{ $search }}" maxlength="80" class="field mt-1">
@@ -23,7 +23,7 @@
         <button type="submit" class="btn-dark">Filtrar</button>
     </form>
 
-    <div class="mt-4 overflow-x-auto bg-white">
+    <div class="mt-4 overflow-x-auto bg-surface">
         <table class="w-full min-w-2xl text-left text-sm">
             <thead class="border-b-2 border-ink">
                 <tr class="eyebrow">
@@ -40,7 +40,7 @@
                     <tr class="border-b border-line hover:bg-soft">
                         <td class="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{{ $product->item_code }}</td>
                         <td class="px-3 py-2.5">
-                            <a href="{{ route('staff.products.edit', $product->id_product) }}" class="font-medium text-brand hover:underline">{{ $product->name }}</a>
+                            <a href="{{ route('staff.products.edit', $product->id_product) }}" class="font-medium text-accent hover:underline">{{ $product->name }}</a>
                             <span class="block text-xs text-muted">{{ $product->category_name ?? 'Sin categoría' }}</span>
                         </td>
                         <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{{ Money::display(Money::toCents($product->price_unit_bs)) }}</td>

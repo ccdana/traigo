@@ -11,11 +11,12 @@
     <meta property="og:title" content="{{ $title ?? 'Traigo' }}">
     <meta property="og:description" content="{{ $description }}">
     <meta property="og:type" content="website">
+    <x-theme-script />
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="store-shell flex min-h-screen flex-col">
-    <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Saltar al contenido</a>
+    <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-page">Saltar al contenido</a>
 
     <div class="bg-brand text-white">
         <div class="wrap flex flex-wrap justify-between gap-x-6 py-1.5 font-mono text-[11px] font-medium tracking-wide uppercase">
@@ -36,10 +37,11 @@
 
             <div class="store-header-actions flex items-center gap-3">
                 @if ($customerName)
-                    <a href="{{ route('store.account.edit') }}" class="store-account-link truncate text-sm font-medium hover:text-brand">Hola, {{ $customerName }}</a>
+                    <a href="{{ route('store.account.edit') }}" class="store-account-link truncate text-sm font-medium hover:text-accent">Hola, {{ $customerName }}</a>
                 @else
-                    <a href="{{ route('store.login') }}" class="text-sm font-medium hover:text-brand">Ingresar</a>
+                    <a href="{{ route('store.login') }}" class="text-sm font-medium hover:text-accent">Ingresar</a>
                 @endif
+                <x-theme-toggle />
                 <a href="{{ route('store.bag.show') }}" class="btn-primary py-2.5" data-cart-count="{{ $bagCount }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h3l3 12h11l3-9H6M9 19h.01M18 19h.01" stroke-linecap="round"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
                     Carrito · {{ $bagCount }}
@@ -53,15 +55,15 @@
                         @php($active = request()->routeIs('store.category') && request()->route('slug') === $item->slug)
                         <li>
                             <a href="{{ route('store.category', $item->slug) }}"
-                               @class(['block border-b-2 py-1 hover:text-brand', 'border-brand text-brand' => $active, 'border-transparent' => ! $active])
+                               @class(['block border-b-2 py-1 hover:text-accent', 'border-brand text-accent' => $active, 'border-transparent' => ! $active])
                                @if ($active) aria-current="page" @endif>{{ $item->name }}</a>
                         </li>
                     @endforeach
-                    <li><a href="{{ route('store.home') }}#navidad" class="block border-b-2 border-transparent py-1 hover:text-brand">Ofertas</a></li>
+                    <li><a href="{{ route('store.home') }}#navidad" class="block border-b-2 border-transparent py-1 hover:text-accent">Ofertas</a></li>
                     @foreach (['store.wholesale.show' => 'Por mayor', 'store.order.index' => 'Mis pedidos'] as $name => $label)
                         <li>
                             <a href="{{ route($name) }}"
-                               @class(['block border-b-2 py-1 hover:text-brand', 'border-brand text-brand' => request()->routeIs($name), 'border-transparent' => ! request()->routeIs($name)])
+                               @class(['block border-b-2 py-1 hover:text-accent', 'border-brand text-accent' => request()->routeIs($name), 'border-transparent' => ! request()->routeIs($name)])
                                @if (request()->routeIs($name)) aria-current="page" @endif>{{ $label }}</a>
                         </li>
                     @endforeach

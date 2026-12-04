@@ -25,12 +25,26 @@ export function mountImportGlobe(globe) {
     if (!context) return;
 
     const products = [...globe.querySelectorAll('[data-orbit-category] img')];
-    const palette = getComputedStyle(globe);
-    const violet = palette.getPropertyValue('--color-brand').trim();
-    const cyan = palette.getPropertyValue('--color-cyan').trim();
-    const deep = palette.getPropertyValue('--color-brand-dark').trim();
-    const surface = palette.getPropertyValue('--color-art-lilac').trim();
+    let violet;
+    let cyan;
+    let deep;
+    let surface;
+    let last;
+    // El lienzo no sigue solo a las hojas de estilo: se leen los colores del tema.
+    const paint = () => {
+        const palette = getComputedStyle(globe);
+        const color = (name) => palette.getPropertyValue(name).trim();
+        violet = color('--globe-dot') || color('--color-brand');
+        deep = color('--globe-trail') || color('--color-brand-dark');
+        cyan = color('--color-cyan');
+        surface = color('--color-art-lilac');
+    };
+    paint();
     globe.setAttribute('data-canvas-ready', '');
+    document.addEventListener('traigo:theme', () => {
+        paint();
+        if (last) render(...last);
+    });
 
     function dot(x, y, size, color) {
         context.beginPath();
@@ -50,6 +64,7 @@ export function mountImportGlobe(globe) {
     }
 
     function render(progress, still) {
+        last = [progress, still];
         context.clearRect(0, 0, canvas.width, canvas.height);
         dot(...center, radius, surface);
         const yaw = .13 + progress * 4.4;

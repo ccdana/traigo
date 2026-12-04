@@ -4,7 +4,7 @@
     <p class="mt-1 text-sm text-muted">Nace fuera de la venta: Dirección lo publica. El stock empieza en 0 y lo carga almacén.</p>
     <x-flash class="mt-4" />
 
-    <form method="POST" action="{{ route('staff.products.store') }}" data-once class="mt-4 max-w-2xl space-y-4 bg-white p-5">
+    <form method="POST" action="{{ route('staff.products.store') }}" data-once class="mt-4 max-w-2xl space-y-4 bg-surface p-5">
         @csrf
         <x-field name="item_code" label="ITEM (código del negocio)" required maxlength="40" class="uppercase" />
         <x-staff.product-details :categories="$categories" />

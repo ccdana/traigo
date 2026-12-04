@@ -57,6 +57,8 @@ return [
         'checkouts_per_hour' => 20,
         'proofs_per_minute' => 6,
         'quotes_per_minute' => 3,
+        // Consultas por minuto del buscador del catálogo desde una IP.
+        'searches_per_minute' => 150,
     ],
 
     // La cuenta de Traigo que Jime compara con cada comprobante.

@@ -27,7 +27,7 @@
                     default => Money::display((int) round((float) $promotion->discount_value * 100)).' por unidad',
                 };
             @endphp
-            <li class="bg-white p-4">
+            <li class="bg-surface p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-lg">{{ $promotion->name }}</h2>
                     <span class="badge {{ $tone }}">{{ $state }}</span>
@@ -42,7 +42,7 @@
                 @endif
             </li>
         @empty
-            <li class="bg-white p-6 text-sm text-muted">Todavía no hay ofertas.</li>
+            <li class="bg-surface p-6 text-sm text-muted">Todavía no hay ofertas.</li>
         @endforelse
     </ul>
 

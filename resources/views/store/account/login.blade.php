@@ -16,7 +16,7 @@
                 <button type="submit" class="btn-primary w-full">Ingresar</button>
             </form>
 
-            <p class="mt-3 text-sm"><a href="{{ route('store.password.request') }}" class="text-brand underline">Olvidé mi contraseña</a></p>
+            <p class="mt-3 text-sm"><a href="{{ route('store.password.request') }}" class="text-accent underline">Olvidé mi contraseña</a></p>
 
             <div class="mt-6 border-t-2 border-ink pt-4">
                 <p class="text-sm">¿Primera vez en Traigo?</p>

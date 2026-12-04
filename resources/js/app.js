@@ -1,5 +1,6 @@
 import './interface.js';
 import './contact-fields.js';
+import './theme.js';
 
 /*
  * Mejoras sobre páginas que ya funcionan sin JavaScript: la cuenta regresiva,
@@ -123,6 +124,12 @@ function filter(input) {
     // Enter no envía el formulario desde el buscador.
     input.addEventListener('keydown', (event) => event.key === 'Enter' && event.preventDefault());
 }
+
+const catalog = document.querySelector('[data-catalog]');
+if (catalog) import('./catalog-search.js').then(({ catalogSearch }) => catalogSearch(catalog));
+
+const uploadBoxes = document.querySelectorAll('[data-upload]');
+if (uploadBoxes.length) import('./upload.js').then(({ uploads }) => uploads(uploadBoxes));
 
 document.querySelectorAll('[data-filter]').forEach(filter);
 document.querySelectorAll('[data-delivery]').forEach(delivery);

@@ -21,7 +21,7 @@
                 @csrf
                 <button type="submit" class="{{ $sentToEmail ? 'btn-soft' : 'btn-primary' }} w-full">{{ $sentToEmail ? 'Enviar otro código' : 'Enviar código a mi correo' }}</button>
             </form>
-            <p class="mt-4 text-sm text-muted">@if ($sentToEmail) Si no encuentras el correo, revisa también la carpeta de spam. @endif <a href="{{ route('store.register.create') }}" class="font-semibold text-brand underline">Usar otro correo</a></p>
+            <p class="mt-4 text-sm text-muted">@if ($sentToEmail) Si no encuentras el correo, revisa también la carpeta de spam. @endif <a href="{{ route('store.register.create') }}" class="font-semibold text-accent underline">Usar otro correo</a></p>
         </div>
     </div>
 </x-layouts.store>

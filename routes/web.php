@@ -20,6 +20,7 @@ use App\Http\Controllers\Store\Account\ProfileController;
 use App\Http\Controllers\Store\Account\RegisterController;
 use App\Http\Controllers\Store\Account\SessionController;
 use App\Http\Controllers\Store\BagController;
+use App\Http\Controllers\Store\CatalogController;
 use App\Http\Controllers\Store\CategoryController;
 use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\HomeController;
@@ -33,6 +34,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::name('store.')->group(function () {
     Route::get('/', HomeController::class)->name('home');
+    Route::get('catalogo', CatalogController::class)->middleware('throttle:catalog')->name('catalog');
     Route::get('categoria/{slug}', CategoryController::class)->name('category');
     Route::get('producto/{slug}', ProductController::class)->name('product');
     Route::get('qr-de-pago/{filename}', PaymentQrController::class)

@@ -27,10 +27,10 @@
                                 <x-store.product-art :category="$product->categorySlug" :name="$product->name" :image="$product->imageUrl" class="aspect-square" />
                                 <div class="min-w-0">
                                     <p class="eyebrow">{{ $product->itemCode }}</p>
-                                    <a href="{{ route('store.product', $product->slug) }}" class="font-medium hover:text-brand">{{ $product->name }}</a>
+                                    <a href="{{ route('store.product', $product->slug) }}" class="font-medium hover:text-accent">{{ $product->name }}</a>
                                     <p class="text-xs text-muted">{{ Money::display($line['unit_cents']) }} c/u · {{ $line['price_type'] === 'wholesale' ? 'por mayor' : 'por unidad' }}</p>
                                     @if ($line['missing_for_wholesale'])
-                                        <p class="text-xs font-medium text-brand">Con {{ $product->wholesaleMinQty }} u. pasa a {{ Money::display($product->wholesaleCents) }} c/u. Te faltan {{ $line['missing_for_wholesale'] }}.</p>
+                                        <p class="text-xs font-medium text-accent">Con {{ $product->wholesaleMinQty }} u. pasa a {{ Money::display($product->wholesaleCents) }} c/u. Te faltan {{ $line['missing_for_wholesale'] }}.</p>
                                     @endif
                                     @if ($line['exceeds_stock'])
                                         <p class="text-xs font-semibold text-danger">{{ $product->available === 0 ? 'Se agotó.' : "Solo quedan {$product->available}." }} Ajusta la cantidad.</p>
@@ -61,11 +61,11 @@
                             </li>
                         @endforeach
                     </ul>
-                    <a href="{{ route('store.home') }}#regalos" class="mt-4 inline-block text-sm font-medium text-brand underline">← Seguir comprando</a>
+                    <a href="{{ route('store.home') }}#regalos" class="mt-4 inline-block text-sm font-medium text-accent underline">← Seguir comprando</a>
                 </div>
 
                 <aside class="cut bg-soft p-5" aria-labelledby="resumen">
-                    <h2 id="resumen" class="eyebrow text-brand">Resumen</h2>
+                    <h2 id="resumen" class="eyebrow text-accent">Resumen</h2>
                     <dl class="mt-3 space-y-2 text-sm">
                         <div class="flex justify-between gap-3"><dt>Subtotal</dt><dd class="font-mono font-semibold">{{ Money::display($subtotal_cents) }}</dd></div>
                         <div class="flex justify-between gap-3 text-muted"><dt>Envío</dt><dd class="font-mono">al elegir entrega</dd></div>

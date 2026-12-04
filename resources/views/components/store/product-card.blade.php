@@ -1,5 +1,6 @@
-@props(['product'])
+@props(['product', 'highlight' => []])
 
+@use('App\Support\Highlight')
 @use('App\Support\Money')
 
 <article {{ $attributes->merge(['class' => 'product-card group relative flex min-w-0 flex-col gap-2']) }}>
@@ -7,7 +8,7 @@
     <p class="eyebrow">{{ $product->itemCode }}</p>
     <h3 class="font-sans text-sm font-medium">
         {{-- El enlace cubre toda la tarjeta. --}}
-        <a href="{{ route('store.product', $product->slug) }}" class="after:absolute after:inset-0 group-hover:text-brand">{{ $product->name }}</a>
+        <a href="{{ route('store.product', $product->slug) }}" class="after:absolute after:inset-0 group-hover:text-accent">{{ $highlight ? Highlight::words($product->name, $highlight) : $product->name }}</a>
     </h3>
     <p class="mt-auto flex flex-wrap items-baseline gap-x-2">
         <span class="font-display text-xl font-bold">{{ Money::display($product->priceCents) }}</span>

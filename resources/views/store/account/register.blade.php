@@ -2,7 +2,7 @@
     <div class="wrap py-8">
         <div class="mx-auto max-w-lg">
             <h1 class="text-4xl">Crea tu cuenta</h1>
-            <p class="mt-1 text-sm text-muted">Solo pedimos lo necesario para tu compra. ¿Ya tienes cuenta? <a href="{{ route('store.login') }}" class="font-medium text-brand underline">Ingresa</a></p>
+            <p class="mt-1 text-sm text-muted">Solo pedimos lo necesario para tu compra. ¿Ya tienes cuenta? <a href="{{ route('store.login') }}" class="font-medium text-accent underline">Ingresa</a></p>
             <x-flash class="mt-4" />
 
             <form method="POST" action="{{ route('store.register.store') }}" data-once class="mt-6 space-y-4">

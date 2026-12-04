@@ -5,7 +5,7 @@
     <h1 class="mt-3 text-3xl">Nueva oferta</h1>
     <x-flash class="mt-4" />
 
-    <form method="POST" action="{{ route('staff.promotions.store') }}" data-once class="mt-4 max-w-3xl space-y-4 bg-white p-5">
+    <form method="POST" action="{{ route('staff.promotions.store') }}" data-once class="mt-4 max-w-3xl space-y-4 bg-surface p-5">
         @csrf
         <x-field name="name" label="Nombre (se ve en el calendario)" required maxlength="80" />
         <x-field name="description" label="Descripción (opcional)" maxlength="500" />

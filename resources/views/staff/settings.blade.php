@@ -4,7 +4,7 @@
     <x-flash class="mt-4" />
 
     <div class="mt-4 grid items-start gap-5 lg:grid-cols-2">
-        <form method="POST" action="{{ route('staff.settings.update') }}" class="space-y-4 bg-white p-5">
+        <form method="POST" action="{{ route('staff.settings.update') }}" class="space-y-4 bg-surface p-5">
             @csrf @method('PATCH')
             <h2 class="text-xl">Datos de la tienda</h2>
             <x-phone-field name="store_whatsapp" label="WhatsApp de la tienda" :value="$values['store_whatsapp'] ?? null" />
@@ -16,22 +16,21 @@
             <button type="submit" class="btn-primary">Guardar</button>
         </form>
 
-        <section class="space-y-4 bg-white p-5" aria-labelledby="qr">
+        <section class="space-y-4 bg-surface p-5" aria-labelledby="qr">
             <h2 id="qr" class="text-xl">QR de pago</h2>
             <p class="text-sm text-muted">Sin QR, la tienda no recibe pedidos en línea.</p>
 
-            @if ($qrUrl)
-                <img src="{{ $qrUrl }}" alt="QR de pago publicado" class="max-h-72 w-auto border border-line p-2">
-            @else
+            @unless ($qrUrl)
                 <p class="bg-warn-soft p-3 text-sm text-warn">Todavía no hay un QR cargado.</p>
-            @endif
+            @endunless
 
             @if (auth()->user()->role->canAuthorize())
-                <form method="POST" action="{{ route('staff.settings.qr') }}" enctype="multipart/form-data" data-once class="space-y-3">
+                <form method="POST" action="{{ route('staff.settings.qr') }}" enctype="multipart/form-data" data-once>
                     @csrf
-                    <label for="qr-file" class="eyebrow">Imagen del QR (hasta 2 MB)</label>
-                    <input id="qr-file" type="file" name="qr" accept="image/jpeg,image/png,image/webp" required class="field">
-                    <button type="submit" class="btn-dark">Publicar QR</button>
+                    <x-upload id="qr-file" name="qr" variant="qr" :max-kb="2048" :current="$qrUrl" label="Imagen del QR de pago"
+                              :title="$qrUrl ? 'Cambiar el QR' : 'Sube el QR de pago'" hint="Arrastra la imagen del banco aquí">
+                        <button type="submit" class="btn-primary">{{ $qrUrl ? 'Publicar QR nuevo' : 'Publicar QR' }}</button>
+                    </x-upload>
                 </form>
                 @if ($qrUrl)
                     <form method="POST" action="{{ route('staff.settings.qr.destroy') }}">
@@ -40,6 +39,7 @@
                     </form>
                 @endif
             @else
+                @if ($qrUrl)<img src="{{ $qrUrl }}" alt="QR de pago publicado" class="max-h-72 w-auto border border-line bg-white p-2">@endif
                 <p class="text-sm text-muted">Solo Dirección puede cambiar el QR: define a qué cuenta llega el dinero.</p>
             @endif
         </section>

@@ -36,7 +36,7 @@
         <div class="mt-10 grid items-start gap-8 md:grid-cols-2">
             @if ($example)
                 <section class="cut bg-soft p-5" aria-labelledby="ejemplo">
-                    <h2 id="ejemplo" class="eyebrow text-brand">Ejemplo de cuenta por mayor</h2>
+                    <h2 id="ejemplo" class="eyebrow text-accent">Ejemplo de cuenta por mayor</h2>
                     <ul class="mt-3 space-y-2 text-sm">
                         @foreach ($example['lines'] as $line)
                             <li class="flex justify-between gap-3">
@@ -49,7 +49,7 @@
                         <span class="font-display font-bold">Total</span>
                         <span class="font-display text-2xl font-bold">{{ Money::display($example['total_cents']) }}</span>
                     </p>
-                    <p class="mt-2 text-xs font-medium text-brand">Ahorras {{ Money::display($example['savings_cents']) }} frente al precio por unidad.</p>
+                    <p class="mt-2 text-xs font-medium text-accent">Ahorras {{ Money::display($example['savings_cents']) }} frente al precio por unidad.</p>
                 </section>
             @endif
 

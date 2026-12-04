@@ -12,7 +12,7 @@
 .import-hero-actions { display: flex; flex-wrap: wrap; gap: .65rem 1.15rem; align-items: center; margin-top: 1.2rem; }
 .import-primary { min-height: 44px; border-radius: 4px; background: var(--color-brand); color: white; }
 .import-primary:hover { background: var(--color-brand-dark); }
-.import-text-link, .tunnel-skip { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-brand-dark); font-weight: 600; text-decoration: underline; text-underline-offset: .23em; }
+.import-text-link, .tunnel-skip { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-accent-strong); font-weight: 600; text-decoration: underline; text-underline-offset: .23em; }
 .import-text-link:hover, .tunnel-skip:hover { color: var(--color-ink); }
 
 .import-globe { position: relative; min-width: 0; width: 100%; aspect-ratio: 600 / 430; isolation: isolate; }
@@ -36,7 +36,7 @@
     padding: .4rem .58rem;
     border: 1px solid var(--color-scene-line);
     border-radius: 4px;
-    background: white;
+    background: var(--color-surface);
     color: var(--color-ink);
     font-size: .8rem;
     font-weight: 600;
@@ -62,7 +62,7 @@
     pointer-events: none;
 }
 .orbit-category :is(a, .orbit-label) { z-index: 1; min-height: 44px; }
-.orbit-category a:hover { border-color: var(--color-brand); color: var(--color-brand-dark); }
+.orbit-category a:hover { border-color: var(--color-brand); color: var(--color-accent-strong); }
 .orbit-tomatodos { --orbit-start-x: 22%; --orbit-start-y: 36%; --orbit-width: 18%; --orbit-height: 28%; }
 .orbit-tomatodos :is(a, .orbit-label) { top: 12%; left: 0; }
 .orbit-macetas { --orbit-start-x: 82%; --orbit-start-y: 38%; --orbit-width: 19%; --orbit-height: 28%; --orbit-accent: var(--color-sky); }
@@ -70,10 +70,10 @@
 .orbit-juguetes { --orbit-start-x: 21%; --orbit-start-y: 74%; --orbit-width: 24%; --orbit-height: 23%; --orbit-accent: var(--color-lilac); }
 .orbit-juguetes :is(a, .orbit-label) { bottom: 8%; left: 4%; }
 
-.catalog-tunnel { scroll-margin-block-start: 5rem; padding-block: clamp(2rem, 6vw, 4.1rem); background: white; color: var(--color-ink); }
+.catalog-tunnel { scroll-margin-block-start: 5rem; padding-block: clamp(2rem, 6vw, 4.1rem); background: var(--color-page); color: var(--color-ink); }
 .tunnel-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1.25rem; }
 .tunnel-header h2, .shopping-journey h2 { font-size: clamp(2rem, 4.4vw, 3.8rem); line-height: 1.04; letter-spacing: -.03em; }
-.tunnel-skip { color: var(--color-brand-dark); font-size: .9rem; }
+.tunnel-skip { color: var(--color-accent-strong); font-size: .9rem; }
 .tunnel-depth { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
 .tunnel-frame { min-width: 0; overflow: hidden; border-radius: 6px; background: var(--color-campaign); }
 .tunnel-photo, .tunnel-frame .product-art { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; }
@@ -94,7 +94,7 @@
     padding: .28rem;
     border: 1px solid var(--color-scene-line);
     border-radius: 6px;
-    background: white;
+    background: var(--color-surface);
 }
 .tunnel-controls button { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; border-radius: 4px; background: var(--color-campaign); font-size: 1.6rem; line-height: 1; }
 .tunnel-controls button:hover { background: var(--color-art-lilac); }
@@ -102,7 +102,7 @@
 .tunnel-position { min-width: 3rem; text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; }
 .tunnel-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .5rem 1.25rem; margin-top: 1rem; }
 .tunnel-categories a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; min-height: 44px; gap: .25rem .65rem; padding-block: .75rem; border-bottom: 1px solid var(--color-line); }
-.tunnel-categories a:hover strong { color: var(--color-brand-dark); text-decoration: underline; text-underline-offset: 4px; }
+.tunnel-categories a:hover strong { color: var(--color-accent-strong); text-decoration: underline; text-underline-offset: 4px; }
 .tunnel-categories a span { color: var(--color-muted); font-size: .85rem; }
 
 .catalog-tunnel[data-cinematic] .tunnel-stage { position: relative; height: clamp(16rem, 54vw, 31rem); border: 1px solid var(--color-line); border-radius: 5px; overflow: clip; background: var(--color-art-lilac); }
@@ -139,7 +139,7 @@
     transform: translate(calc(11% * var(--object-lift, 0)), calc(-20% * var(--object-lift, 0))) rotate(calc(8deg * var(--object-lift, 0))) scale(calc(.92 + .19 * var(--object-lift, 0)));
     filter: drop-shadow(0 .6rem .5rem #150a3b35);
 }
-.catalog-tunnel[data-cinematic] .tunnel-frame figcaption { position: absolute; inset: auto auto .5rem .5rem; padding: .35rem .6rem; border-radius: 3px; background: white; font-size: .82rem; }
+.catalog-tunnel[data-cinematic] .tunnel-frame figcaption { position: absolute; inset: auto auto .5rem .5rem; padding: .35rem .6rem; border-radius: 3px; background: var(--color-surface); font-size: .82rem; }
 @media (min-width: 700px) and (min-height: 571px) {
     .catalog-tunnel[data-cinematic] .tunnel-runway { height: calc(clamp(16rem, 54vw, 31rem) + clamp(13rem, 42vh, 27rem)); }
     .catalog-tunnel[data-cinematic] .tunnel-stage { position: sticky; top: 8rem; }
@@ -170,7 +170,7 @@
 .delivery-house-door { fill: var(--house-door, #79658c); }
 .delivery-destination-house { --house-face: #fff2d9; --house-side: #9473c6; --house-roof: var(--color-brand); }
 .delivery-scene[data-delivered] .delivery-destination-house { --house-door: var(--color-brand); }
-.delivery-map-label { position: absolute; padding: .22rem .35rem; font-size: clamp(.65rem, 1.25vw, .85rem); font-weight: 700; color: var(--color-ink); }
+.delivery-map-label { position: absolute; padding: .22rem .35rem; font-size: clamp(.65rem, 1.25vw, .85rem); font-weight: 700; color: #150a3b; }
 .delivery-map-start { bottom: 2%; left: 3%; background: white; }
 .delivery-map-end { top: 34%; right: 2%; background: var(--color-cyan); }
 

@@ -4,7 +4,7 @@
     <p class="mt-1 text-sm text-muted">Pidió {{ $item['requested_by'] }}</p>
     <x-flash class="mt-4" />
 
-    <div class="mt-4 max-w-2xl space-y-4 bg-white p-5">
+    <div class="mt-4 max-w-2xl space-y-4 bg-surface p-5">
         <dl class="text-sm">
             @foreach ($item['changes'] as $change)
                 <div class="flex flex-wrap justify-between gap-3 border-b border-line py-2">

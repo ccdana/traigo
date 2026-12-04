@@ -1,7 +1,7 @@
 .shopping-journey { border-block: 1px solid var(--color-line); padding-block: clamp(2rem, 4.6vw, 3.5rem); }
 .journey-layout { display: grid; gap: clamp(1.25rem, 4vw, 3rem); align-items: center; }
 .journey-steps { display: grid; gap: .7rem; margin-top: 1rem; padding-inline-start: 1.5rem; list-style: decimal; }
-.journey-steps li::marker { color: var(--color-brand-dark); font-weight: 700; }
+.journey-steps li::marker { color: var(--color-accent-strong); font-weight: 700; }
 .journey-steps h3 { font-family: var(--font-sans); font-size: 1rem; line-height: 1.25; }
 .journey-steps p { margin-top: .25rem; max-width: 42ch; color: var(--color-muted); font-size: .9rem; }
 

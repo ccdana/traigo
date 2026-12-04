@@ -31,7 +31,7 @@
         </ul>
 
         @if ($products->isEmpty())
-            <p class="mt-6 bg-soft p-6 text-sm text-muted">No hay productos en ese rango de precio. <a class="font-medium text-brand underline" href="{{ route('store.category', $category->slug) }}">Ver todos</a></p>
+            <p class="mt-6 bg-soft p-6 text-sm text-muted">No hay productos en ese rango de precio. <a class="font-medium text-accent underline" href="{{ route('store.category', $category->slug) }}">Ver todos</a></p>
         @else
             <ul class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
                 @foreach ($products as $product)

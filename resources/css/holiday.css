@@ -24,7 +24,7 @@
     border: 1px solid var(--color-scene-line);
     border-radius: 5px;
 }
-.holiday-photo { position: relative; margin-inline-end: 9px; overflow: hidden; border-radius: 5px; background: var(--color-ink); }
+.holiday-photo { position: relative; margin-inline-end: 9px; overflow: hidden; border-radius: 5px; background: #150a3b; }
 .holiday-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
 .holiday-label {
     position: absolute;
@@ -32,7 +32,7 @@
     padding: 5px 10px;
     border-radius: 3px;
     background: var(--color-cyan);
-    color: var(--color-ink);
+    color: #150a3b;
     font-size: .8rem;
     font-weight: 700;
 }
@@ -62,12 +62,12 @@
     margin-top: 1rem;
     border: 1px solid var(--color-line);
     border-radius: 4px;
-    background: white;
+    background: var(--color-surface);
 }
 .holiday-day { align-self: stretch; display: grid; align-content: center; padding: .65rem; background: var(--color-art-lilac); font-weight: 700; white-space: nowrap; }
 .holiday-deal-copy { display: grid; gap: .15rem; padding: .5rem .65rem .5rem 0; font-size: .875rem; overflow-wrap: anywhere; }
-.holiday-deal:hover strong { color: var(--color-brand-dark); text-decoration: underline; }
-.holiday-deal-copy > span { font-weight: 700; color: var(--color-brand-dark); }
+.holiday-deal:hover strong { color: var(--color-accent-strong); text-decoration: underline; }
+.holiday-deal-copy > span { font-weight: 700; color: var(--color-accent-strong); }
 
 .offer-calendar > li[data-open-door] { background: var(--color-brand); color: white; }
 .offer-calendar > li[data-open-door]:focus-within { outline: 2px solid var(--color-ink); outline-offset: 2px; z-index: 1; }

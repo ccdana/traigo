@@ -92,6 +92,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(config('traigo.web.password_changes_per_minute'))
             ->by("password-change:{$request->ip()}"));
 
+        // El buscador pide resultados mientras se escribe.
+        RateLimiter::for('catalog', fn (Request $request) => Limit::perMinute(config('traigo.web.searches_per_minute'))
+            ->by("catalog:{$request->ip()}"));
+
         // La tienda es pública: se limita lo que aparta stock o sube archivos.
         RateLimiter::for('checkout', fn (Request $request) => [
             Limit::perMinute(config('traigo.web.checkouts_per_minute'))->by("checkout:{$request->ip()}"),

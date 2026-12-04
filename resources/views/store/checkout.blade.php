@@ -14,16 +14,16 @@
 
             <div class="space-y-8">
                 <fieldset class="border-t-2 border-ink pt-3">
-                    <legend class="contents"><h2 class="text-xl"><span class="font-mono text-xs text-brand">01</span> Tus datos</h2></legend>
+                    <legend class="contents"><h2 class="text-xl"><span class="font-mono text-xs text-accent">01</span> Tus datos</h2></legend>
                     <dl class="mt-4 grid gap-3 bg-soft p-4 text-sm sm:grid-cols-2">
                         <div><dt class="eyebrow">Nombre</dt><dd class="font-medium">{{ $account->name }} {{ $account->lastname }}</dd></div>
                         <div><dt class="eyebrow">WhatsApp</dt><dd class="font-medium">{{ $account->phone }}</dd></div>
                     </dl>
-                    <a href="{{ route('store.account.edit') }}" class="mt-2 inline-block text-sm text-brand underline">Cambiar mis datos</a>
+                    <a href="{{ route('store.account.edit') }}" class="mt-2 inline-block text-sm text-accent underline">Cambiar mis datos</a>
                 </fieldset>
 
                 <fieldset class="border-t-2 border-ink pt-3" data-delivery>
-                    <legend class="contents"><h2 class="text-xl"><span class="font-mono text-xs text-brand">02</span> Entrega</h2></legend>
+                    <legend class="contents"><h2 class="text-xl"><span class="font-mono text-xs text-accent">02</span> Entrega</h2></legend>
                     <div class="mt-4 grid gap-3 sm:grid-cols-2">
                         @foreach (['pickup' => ['Recojo en el punto', 'Recoge tu pedido cuando esté listo.'], 'delivery' => ['Delivery', 'Indica tu dirección y el punto en el mapa.']] as $value => [$label, $description])
                             <label class="cursor-pointer">
@@ -51,14 +51,14 @@
                 </fieldset>
 
                 <section class="border-t-2 border-ink pt-3">
-                    <h2 class="text-xl"><span class="font-mono text-xs text-brand">03</span> Pago</h2>
+                    <h2 class="text-xl"><span class="font-mono text-xs text-accent">03</span> Pago</h2>
                     <p class="chip-active mt-4 py-2.5 text-sm">QR bancario</p>
                     <p class="mt-3 text-sm text-muted">Al confirmar te mostramos el código. Pagas desde la app de tu banco y subes el comprobante para que lo confirmemos.</p>
                 </section>
             </div>
 
             <aside class="checkout-summary bg-soft p-5" aria-labelledby="tu-pedido">
-                <h2 id="tu-pedido" class="eyebrow text-brand">Tu pedido</h2>
+                <h2 id="tu-pedido" class="eyebrow text-accent">Tu pedido</h2>
                 <ul class="mt-3 space-y-2 text-sm">
                     @foreach ($lines as $line)
                         <li class="flex justify-between gap-3">
