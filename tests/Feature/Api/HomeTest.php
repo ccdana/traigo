@@ -61,7 +61,7 @@ class HomeTest extends CampaignTestCase
         $this->api('ALI-04')->getJson('/api/v1/home')
             ->assertJsonCount(1, 'data.today_sales')
             ->assertJsonPath('data.today_sales.0.id', $first)
-            ->assertJsonPath('data.today_sales.0.items_label', 'Tomatodos de Messi × 2')
+            ->assertJsonPath('data.today_sales.0.items_label', 'Tomatodo Messi sin bombilla (boquilla normal) × 2')
             ->assertJsonPath('data.today_sales.0.payment_method', 'qr')
             ->assertJsonPath('data.today_sales.0.total', '174.00')
             ->assertJsonPath('data.collected', '348.00');

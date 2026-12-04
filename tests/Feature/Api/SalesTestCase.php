@@ -39,7 +39,7 @@ abstract class SalesTestCase extends ApiTestCase
      * @param  array<string, int>  $lines  código → cantidad
      * @return array<string, mixed>
      */
-    protected function sale(array $lines = ['8107' => 2], string $total = '174.00', array $with = []): array
+    protected function sale(array $lines = ['8107-MESSI' => 2], string $total = '174.00', array $with = []): array
     {
         return array_replace_recursive([
             'origin' => 'traigo_contact',

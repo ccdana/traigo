@@ -3,7 +3,7 @@
 #   TRAIGO_PREPARAR=true     (solo «app») espera la base, migra y, si está vacía,
 #                            carga los datos reales de Traigo.
 #   TRAIGO_DEV=true          (compose.yaml) instala dependencias de desarrollo.
-#   TRAIGO_DATOS_PRUEBA=true (desarrollo) PIN 1234 y stock de ejemplo.
+#   TRAIGO_DATOS_PRUEBA=true (desarrollo) PIN de prueba para el equipo.
 set -eu
 cd /var/www/html
 

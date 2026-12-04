@@ -1,11 +1,13 @@
 <?php
 
-// Stock de ejemplo de la demo de la app (lib/core/demo/demo_catalog.dart).
+// Stock de ejemplo, basado en la demo de la app (lib/core/demo/demo_catalog.dart).
 // Solo lo usa LocalStockSeeder; no es el inventario real.
 
 return [
-    '8107' => 48,
-    '8109' => 60,
+    '8107-MESSI' => 48,
+    '8107-RONALDO' => 48,
+    '8109-MESSI' => 60,
+    '8109-RONALDO' => 60,
     '8924' => 60,
     '8923' => 1,
     '8866' => 24,

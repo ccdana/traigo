@@ -33,13 +33,13 @@ class AuthorizationTest extends ControlTestCase
     #[Test]
     public function la_bandeja_junta_todo_lo_que_espera(): void
     {
-        $this->act('products/'.$this->product('8107')->getKey().'/price-changes', ['price_unit' => '89'])->assertCreated();
+        $this->act('products/'.$this->product('8107-MESSI')->getKey().'/price-changes', ['price_unit' => '89'])->assertCreated();
         $this->sentWeek();
 
         $response = $this->management()->assertOk()->assertJsonCount(2, 'data');
         $this->assertSame(['price_change', 'weekly_bonus'], array_column($response->json('data'), 'type'));
         $response
-            ->assertJsonPath('data.0.title', 'Precio de Tomatodos de Messi')
+            ->assertJsonPath('data.0.title', 'Precio de Tomatodo Messi sin bombilla (boquilla normal)')
             ->assertJsonPath('data.0.amount', null)
             ->assertJsonPath('data.1', [
                 'type' => 'weekly_bonus', 'id' => '1', 'title' => 'Bono semana 1–6 dic', 'requested_by' => 'Jimena',
@@ -160,7 +160,7 @@ class AuthorizationTest extends ControlTestCase
     #[Test]
     public function las_comisiones_del_mes_se_autorizan_o_se_devuelven(): void
     {
-        $this->setRate('8107', 5);
+        $this->setRate('8107-MESSI', 5);
         $sale = $this->proofSale();
         $this->confirm($sale['payment']);
         $this->travelTo('2027-01-02 10:00:00');
@@ -193,7 +193,7 @@ class AuthorizationTest extends ControlTestCase
         $returned = $this->proofSale('transfer');
         $this->confirm($returned['payment']);
         $this->act("orders/{$returned['order']}/return", ['reason' => 'Defecto'])->assertNoContent();
-        $product = $this->product('8107')->getKey();
+        $product = $this->product('8107-MESSI')->getKey();
         $this->act("products/{$product}/price-changes", ['price_unit' => '89', 'commission_pct' => '5'])->assertCreated();
         $id = DB::table('price_change_requests')->value('id_price_change_request');
 
@@ -217,7 +217,7 @@ class AuthorizationTest extends ControlTestCase
         );
         $this->control('audit')->assertJsonPath(
             'data.0.description',
-            'Autorizó el precio de Tomatodos de Messi: Bs 87 → Bs 89 · 2 ventas sin % lo tomaron',
+            'Autorizó el precio de Tomatodo Messi sin bombilla (boquilla normal): Bs 87 → Bs 89 · 2 ventas sin % lo tomaron',
         );
         // Una sola línea por la aprobación: no repite el cambio del producto.
         $this->assertSame(
@@ -230,7 +230,7 @@ class AuthorizationTest extends ControlTestCase
     #[Test]
     public function un_precio_no_aprobado_no_cambia_nada_y_uno_que_ya_no_cabe_se_devuelve(): void
     {
-        $product = $this->product('8107')->getKey();
+        $product = $this->product('8107-MESSI')->getKey();
         $this->act("products/{$product}/price-changes", ['price_unit' => '83'])->assertCreated();
         $id = DB::table('price_change_requests')->value('id_price_change_request');
 
@@ -259,7 +259,7 @@ class AuthorizationTest extends ControlTestCase
                 'calendar_day' => $percent === 5 ? 1 : 2, 'starts_at' => '2026-12-01', 'ends_at' => '2026-12-02',
             ], 'id_promotion');
             DB::table('promotion_products')->insert([
-                'promotion_id' => $id, 'product_id' => $this->product('8107')->getKey(),
+                'promotion_id' => $id, 'product_id' => $this->product('8107-MESSI')->getKey(),
             ]);
 
             return $id;
@@ -283,7 +283,7 @@ class AuthorizationTest extends ControlTestCase
         $this->management("promotion/{$deep}")
             ->assertJsonPath('data.can_approve', false)
             ->assertJsonPath('data.blocked_reason',
-                'La oferta dejaría «Tomatodos de Messi» en Bs 69,60, por debajo del precio por mayor (Bs 82).');
+                'La oferta dejaría «Tomatodo Messi sin bombilla (boquilla normal)» en Bs 69,60, por debajo del precio por mayor (Bs 82).');
         $this->decide("promotion/{$deep}/approve")->assertConflict();
         $this->decide("promotion/{$deep}/return", ['reason' => 'Muy rebajada'])->assertNoContent();
         $this->control('audit')->assertJsonPath('data.0.description', 'No aprobó la promoción «Puerta 2»: Muy rebajada');

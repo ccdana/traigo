@@ -36,13 +36,13 @@ class InventoryTest extends CampaignTestCase
     #[Test]
     public function la_primera_carga_y_los_ingresos_quedan_en_el_kardex(): void
     {
-        $product = $this->product('8107')->getKey();
+        $product = $this->product('8107-MESSI')->getKey();
         DB::table('inventory')->where('product_id', $product)->delete();
 
-        $this->move('8107', 'initial', 10)->assertCreated()->assertJsonPath('data', [
+        $this->move('8107-MESSI', 'initial', 10)->assertCreated()->assertJsonPath('data', [
             'product_id' => (string) $product, 'stock' => 10, 'reserved' => 0, 'available' => 10,
         ]);
-        $this->move('8107', 'purchase', 5, ['note' => '  Caja nueva '])->assertCreated()
+        $this->move('8107-MESSI', 'purchase', 5, ['note' => '  Caja nueva '])->assertCreated()
             ->assertJsonPath('data.stock', 15);
 
         $this->assertDatabaseHas('stock_movements', [
@@ -56,25 +56,25 @@ class InventoryTest extends CampaignTestCase
     {
         $this->sell($this->sale())->assertCreated(); // aparta 2 de 48
 
-        $this->move('8107', 'adjustment_out', -1)
+        $this->move('8107-MESSI', 'adjustment_out', -1)
             ->assertUnprocessable()->assertJsonPath('code', 'note_required');
-        $this->move('8107', 'adjustment_out', -47, ['note' => 'Rotas'])
+        $this->move('8107-MESSI', 'adjustment_out', -47, ['note' => 'Rotas'])
             ->assertConflict()
             ->assertJsonPath('code', 'below_reserved')
             ->assertJsonPath('message', 'No puede quedar menos de las 2 unidades reservadas por pedidos.');
-        $this->move('8107', 'adjustment_out', -46, ['note' => 'Rotas'])
+        $this->move('8107-MESSI', 'adjustment_out', -46, ['note' => 'Rotas'])
             ->assertCreated()
             ->assertJsonPath('data.stock', 2)
             ->assertJsonPath('data.available', 0);
 
         foreach ([['purchase', -1], ['initial', -3], ['adjustment_in', -2], ['adjustment_out', 3]] as [$type, $quantity]) {
-            $this->move('8107', $type, $quantity, ['note' => 'x'])
+            $this->move('8107-MESSI', $type, $quantity, ['note' => 'x'])
                 ->assertUnprocessable()
                 ->assertJsonPath('message', 'La cantidad no coincide con el tipo de movimiento.');
         }
 
-        $this->move('8107', 'sale', -1)->assertJsonValidationErrors('type');
-        $this->move('8107', 'purchase', 0)->assertJsonValidationErrors('quantity');
+        $this->move('8107-MESSI', 'sale', -1)->assertJsonValidationErrors('type');
+        $this->move('8107-MESSI', 'purchase', 0)->assertJsonValidationErrors('quantity');
     }
 
     #[Test]
@@ -82,22 +82,22 @@ class InventoryTest extends CampaignTestCase
     {
         $this->sell($this->sale())->assertCreated(); // lo apartado sigue en bodega
 
-        $count = $this->countStock(['8109' => 58, '8107' => 48])
+        $count = $this->countStock(['8109-RONALDO' => 58, '8107-MESSI' => 48])
             ->assertCreated()
             ->assertJsonPath('data.counted_on', '2026-12-03')
             ->assertJsonPath('data.items', [
                 [
-                    'product_id' => (string) $this->product('8107')->getKey(), 'item_code' => '8107',
-                    'name' => 'Tomatodos de Messi', 'system_qty' => 48, 'counted_qty' => 48, 'adjusted' => false,
+                    'product_id' => (string) $this->product('8107-MESSI')->getKey(), 'item_code' => '8107-MESSI',
+                    'name' => 'Tomatodo Messi sin bombilla (boquilla normal)', 'system_qty' => 48, 'counted_qty' => 48, 'adjusted' => false,
                 ],
                 [
-                    'product_id' => (string) $this->product('8109')->getKey(), 'item_code' => '8109',
-                    'name' => 'Tomatodos de Ronaldo', 'system_qty' => 60, 'counted_qty' => 58, 'adjusted' => false,
+                    'product_id' => (string) $this->product('8109-RONALDO')->getKey(), 'item_code' => '8109-RONALDO',
+                    'name' => 'Tomatodo Ronaldo con bombilla', 'system_qty' => 60, 'counted_qty' => 58, 'adjusted' => false,
                 ],
             ])
             ->json('data.id');
 
-        $this->assertSame(['stock' => 60, 'reserved' => 0], $this->inventory('8109'));
+        $this->assertSame(['stock' => 60, 'reserved' => 0], $this->inventory('8109-RONALDO'));
 
         $this->travel(1)->days();
         DB::table('inventory_counts')->where('id_inventory_count', $count)->update(['counted_on' => '2026-12-02']);
@@ -114,19 +114,19 @@ class InventoryTest extends CampaignTestCase
     #[Test]
     public function la_diferencia_se_corrige_una_vez_y_justo_por_lo_contado(): void
     {
-        $count = $this->countStock(['8109' => 58, '8107' => 50])->json('data.id');
+        $count = $this->countStock(['8109-RONALDO' => 58, '8107-MESSI' => 50])->json('data.id');
         $with = ['note' => 'Conteo del jueves', 'inventory_count_id' => $count];
 
-        $this->move('8109', 'adjustment_out', -1, $with)
+        $this->move('8109-RONALDO', 'adjustment_out', -1, $with)
             ->assertUnprocessable()->assertJsonPath('message', 'El ajuste no coincide con el conteo.');
         // Un ingreso no corrige un conteo.
-        $this->move('8107', 'purchase', 2, $with)->assertJsonPath('message', 'El ajuste no coincide con el conteo.');
+        $this->move('8107-MESSI', 'purchase', 2, $with)->assertJsonPath('message', 'El ajuste no coincide con el conteo.');
         $this->move('8850', 'adjustment_out', -1, $with)
             ->assertNotFound()->assertJsonPath('message', 'Ese producto no está en el conteo.');
-        $this->move('8109', 'adjustment_out', -2, $with)->assertCreated()->assertJsonPath('data.stock', 58);
-        $this->move('8109', 'adjustment_out', -2, $with)
+        $this->move('8109-RONALDO', 'adjustment_out', -2, $with)->assertCreated()->assertJsonPath('data.stock', 58);
+        $this->move('8109-RONALDO', 'adjustment_out', -2, $with)
             ->assertConflict()->assertJsonPath('code', 'already_adjusted');
-        $this->move('8107', 'adjustment_in', 2, $with)->assertCreated()->assertJsonPath('data.stock', 50);
+        $this->move('8107-MESSI', 'adjustment_in', 2, $with)->assertCreated()->assertJsonPath('data.stock', 50);
 
         $this->api('JIM-01')->getJson('/api/v1/inventory/counts')
             ->assertJsonPath('data.0.items.0.adjusted', true)
@@ -140,21 +140,21 @@ class InventoryTest extends CampaignTestCase
     {
         $key = (string) Str::uuid();
 
-        $this->move('8107', 'purchase', 5, key: $key)->assertCreated();
-        $this->move('8107', 'purchase', 5, key: $key)->assertHeader('Idempotent-Replayed', 'true');
+        $this->move('8107-MESSI', 'purchase', 5, key: $key)->assertCreated();
+        $this->move('8107-MESSI', 'purchase', 5, key: $key)->assertHeader('Idempotent-Replayed', 'true');
         Cache::flush();
-        $this->move('8107', 'purchase', 5, key: $key)->assertCreated()->assertJsonPath('data.stock', 53);
+        $this->move('8107-MESSI', 'purchase', 5, key: $key)->assertCreated()->assertJsonPath('data.stock', 53);
 
         $countKey = (string) Str::uuid();
-        $first = $this->countStock(['8107' => 53], $countKey)->json('data.id');
-        $this->assertSame($first, $this->countStock(['8107' => 53], $countKey)->json('data.id'));
+        $first = $this->countStock(['8107-MESSI' => 53], $countKey)->json('data.id');
+        $this->assertSame($first, $this->countStock(['8107-MESSI' => 53], $countKey)->json('data.id'));
         $this->assertSame(1, DB::table('inventory_counts')->count());
     }
 
     #[Test]
     public function revisa_los_datos_del_conteo(): void
     {
-        $product = $this->product('8107')->getKey();
+        $product = $this->product('8107-MESSI')->getKey();
         $send = fn (array $data) => $this->api('ISA-03')->postJson('/api/v1/inventory/counts', [
             'counted_on' => '2026-12-03',
             'items' => [['product_id' => $product, 'counted_qty' => 1]],

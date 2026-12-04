@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use Database\Seeders\LocalPinSeeder;
-use Database\Seeders\LocalStockSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 class FirstBoot extends Command
 {
     protected $signature = 'traigo:arranque
-        {--prueba : Solo en desarrollo: además, PIN 1234 y stock de ejemplo}';
+        {--prueba : Solo en desarrollo: además, el PIN de prueba}';
 
     protected $description = 'Carga los datos iniciales si la base está vacía';
 
@@ -31,9 +30,8 @@ class FirstBoot extends Command
             $this->callSilent('db:seed', ['--force' => true]);
 
             if ($this->option('prueba')) {
-                // Estos seeders se niegan a correr en producción.
+                // Este seeder se niega a correr en producción.
                 $this->callSilent('db:seed', ['--class' => LocalPinSeeder::class, '--force' => true]);
-                $this->callSilent('db:seed', ['--class' => LocalStockSeeder::class, '--force' => true]);
             }
         });
 

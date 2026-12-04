@@ -97,7 +97,7 @@ class ControlReviewTest extends ControlTestCase
         $this->control("payments/{$proof['payment']}", 'DIR-08')
             ->assertOk()
             ->assertJsonPath('data.order.seller_name', 'Alison')
-            ->assertJsonPath('data.order.items_label', 'Tomatodos de Messi × 2')
+            ->assertJsonPath('data.order.items_label', 'Tomatodo Messi sin bombilla (boquilla normal) × 2')
             ->assertJsonPath('data.method', 'qr')
             ->assertJsonPath('data.status', 'submitted')
             ->assertJsonPath('data.reference_unique', true)

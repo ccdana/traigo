@@ -26,7 +26,7 @@ class HistoryTest extends ControlTestCase
     #[Test]
     public function cuenta_lo_importante_en_palabras_y_esconde_lo_automatico(): void
     {
-        $this->setRate('8107', 5);
+        $this->setRate('8107-MESSI', 5);
         $proof = $this->proofSale(reference: 'QR-1');
         $rejected = $this->proofSale('transfer');
         $cancelled = $this->sell($this->sale())->json('data.id');
@@ -36,7 +36,7 @@ class HistoryTest extends ControlTestCase
         // directo en la base (el % de arriba), sí.
         $this->assertSame([
             ['actor_name' => 'Alison', 'description' => 'Canceló el pedido '.$this->number($cancelled).': Se arrepintió'],
-            ['actor_name' => 'Sistema', 'description' => 'Cambió la comisión de Tomatodos de Messi: por definir → 5 %'],
+            ['actor_name' => 'Sistema', 'description' => 'Cambió la comisión de Tomatodo Messi sin bombilla (boquilla normal): por definir → 5 %'],
         ], $this->history());
 
         $this->confirm($proof['payment']);
@@ -70,7 +70,7 @@ class HistoryTest extends ControlTestCase
     #[Test]
     public function el_cierre_semanal_la_autorizacion_el_pago_y_las_comisiones(): void
     {
-        $this->setRate('8107', 5);
+        $this->setRate('8107-MESSI', 5);
         $sale = $this->proofSale();
         $this->confirm($sale['payment']);
         $this->readyToClose(except: ['SIS-07']);
@@ -100,7 +100,7 @@ class HistoryTest extends ControlTestCase
     {
         $deliverable = $this->submitDeliverable();
         $this->act("deliverables/{$deliverable}/reject", ['note' => 'No abre'])->assertOk();
-        $product = $this->product('8109')->getKey();
+        $product = $this->product('8109-RONALDO')->getKey();
         $move = fn (string $type, int $quantity, array $with = []) => $this->api('ISA-03')->postJson('/api/v1/inventory/movements', [
             'product_id' => $product, 'type' => $type, 'quantity' => $quantity, ...$with,
         ], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
@@ -112,10 +112,10 @@ class HistoryTest extends ControlTestCase
         DB::table('products')->where('id_product', $product)->update(['price_unit_bs' => 90]);
 
         $this->assertSame([
-            ['actor_name' => 'Sistema', 'description' => 'Cambió el precio de Tomatodos de Ronaldo: Bs 89 → Bs 90'],
+            ['actor_name' => 'Sistema', 'description' => 'Cambió el precio de Tomatodo Ronaldo con bombilla: Bs 89 → Bs 90'],
             ['actor_name' => 'Isaí', 'description' => 'Hizo un conteo: 1 producto con diferencia'],
-            ['actor_name' => 'Isaí', 'description' => 'Ajustó el stock de 8109: −2 (Rotas)'],
-            ['actor_name' => 'Isaí', 'description' => 'Cargó el stock de 8109: +6'],
+            ['actor_name' => 'Isaí', 'description' => 'Ajustó el stock de 8109-RONALDO: −2 (Rotas)'],
+            ['actor_name' => 'Isaí', 'description' => 'Cargó el stock de 8109-RONALDO: +6'],
             ['actor_name' => 'Jimena', 'description' => 'No validó «Tienda web publicada, navegable y con catálogo» de Dana: No abre'],
         ], $this->history());
     }

@@ -31,7 +31,7 @@ class OrdersTest extends SalesTestCase
             ->assertJsonPath('data.id', (string) $order->getKey())
             ->assertJsonPath('data.number', $order->fresh()->order_number)
             ->assertJsonPath('data.status', 'pending_payment')
-            ->assertJsonPath('data.items_label', 'Tomatodos de Messi × 2')
+            ->assertJsonPath('data.items_label', 'Tomatodo Messi sin bombilla (boquilla normal) × 2')
             ->assertJsonPath('data.total', '174.00')
             ->assertJsonPath('data.payment_method', 'qr')
             ->assertJsonPath('data.origin', 'traigo_contact')
@@ -44,9 +44,9 @@ class OrdersTest extends SalesTestCase
                 'cost' => '0.00',
             ])
             ->assertJsonPath('data.lines.0', [
-                'product_id' => (string) $this->product('8107')->getKey(),
-                'item_code' => '8107',
-                'name' => 'Tomatodos de Messi',
+                'product_id' => (string) $this->product('8107-MESSI')->getKey(),
+                'item_code' => '8107-MESSI',
+                'name' => 'Tomatodo Messi sin bombilla (boquilla normal)',
                 'category' => 'Tomatodos',
                 'image_url' => null,
                 'quantity' => 2,
@@ -63,7 +63,7 @@ class OrdersTest extends SalesTestCase
             ->assertJsonPath('data.can_upload_proof', true);
 
         $this->assertStringStartsWith('N-', $response->json('data.number'));
-        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107'));
+        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107-MESSI'));
         $this->assertSame($alison->getKey(), $order->seller_id);
         $this->assertDatabaseHas('v_commission_sources', [
             'order_id' => $order->getKey(), 'seller_id' => $alison->getKey(),
@@ -80,9 +80,9 @@ class OrdersTest extends SalesTestCase
     #[Test]
     public function cada_producto_va_por_mayor_al_llegar_a_su_propio_minimo(): void
     {
-        $this->sell($this->sale(['8107' => 24, '8109' => 1], '2057.00'))
+        $this->sell($this->sale(['8107-MESSI' => 24, '8109-RONALDO' => 1], '2057.00'))
             ->assertCreated()
-            ->assertJsonPath('data.items_label', 'Tomatodos de Messi × 24 y 1 producto más')
+            ->assertJsonPath('data.items_label', 'Tomatodo Messi sin bombilla (boquilla normal) × 24 y 1 producto más')
             ->assertJsonPath('data.lines.0.price_type', 'wholesale')
             ->assertJsonPath('data.lines.0.unit_price', '82.00')
             ->assertJsonPath('data.lines.0.line_total', '1968.00')
@@ -93,9 +93,9 @@ class OrdersTest extends SalesTestCase
     #[Test]
     public function guarda_la_comision_de_cada_producto_como_estaba_al_vender(): void
     {
-        $this->product('8107')->forceFill(['commission_pct' => 3.33])->save();
+        $this->product('8107-MESSI')->forceFill(['commission_pct' => 3.33])->save();
 
-        $this->sell($this->sale(['8107' => 1], '87.00'))
+        $this->sell($this->sale(['8107-MESSI' => 1], '87.00'))
             ->assertCreated()
             // 87 × 3,33 % = 2,8971: se redondea como en la base.
             ->assertJsonPath('data.commission', ['status' => 'pending', 'amount' => '2.90']);
@@ -106,7 +106,7 @@ class OrdersTest extends SalesTestCase
     #[Test]
     public function si_el_precio_cambio_no_registra_nada_y_dice_el_total(): void
     {
-        $this->sell($this->sale(['8107' => 2], '170.00'))
+        $this->sell($this->sale(['8107-MESSI' => 2], '170.00'))
             ->assertConflict()
             ->assertExactJson([
                 'message' => 'Los precios cambiaron. Revisa el total antes de registrar.',
@@ -115,31 +115,31 @@ class OrdersTest extends SalesTestCase
             ]);
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame(0, $this->inventory('8107')['reserved']);
+        $this->assertSame(0, $this->inventory('8107-MESSI')['reserved']);
     }
 
     #[Test]
     public function no_vende_mas_de_lo_disponible(): void
     {
-        $this->sell($this->sale(['8107' => 47], '3854.00'))->assertCreated();
+        $this->sell($this->sale(['8107-MESSI' => 47], '3854.00'))->assertCreated();
 
-        $this->sell($this->sale(['8107' => 2], '174.00'))
+        $this->sell($this->sale(['8107-MESSI' => 2], '174.00'))
             ->assertConflict()
             ->assertExactJson([
-                'message' => 'Solo quedan 1 de Tomatodos de Messi.',
+                'message' => 'Solo quedan 1 de Tomatodo Messi sin bombilla (boquilla normal).',
                 'code' => 'insufficient_stock',
-                'data' => ['product_id' => $this->product('8107')->getKey(), 'available' => 1],
+                'data' => ['product_id' => $this->product('8107-MESSI')->getKey(), 'available' => 1],
             ]);
 
         $this->assertDatabaseCount('orders', 1);
-        $this->assertSame(47, $this->inventory('8107')['reserved']);
+        $this->assertSame(47, $this->inventory('8107-MESSI')['reserved']);
     }
 
     #[Test]
     public function no_vende_productos_desactivados(): void
     {
         $sale = $this->sale();
-        $this->product('8107')->forceFill(['is_active' => false])->save();
+        $this->product('8107-MESSI')->forceFill(['is_active' => false])->save();
 
         $this->sell($sale)->assertConflict()->assertJsonPath('code', 'product_unavailable');
     }
@@ -180,7 +180,7 @@ class OrdersTest extends SalesTestCase
     #[Test]
     public function el_equipo_operativo_vende_y_solo_ve_sus_pedidos_y_comisiones(): void
     {
-        DB::table('products')->where('item_code', '8107')->update(['commission_pct' => 5]);
+        DB::table('products')->where('item_code', '8107-MESSI')->update(['commission_pct' => 5]);
         foreach (['ISA-03', 'AIL-02', 'SIS-06', 'SIS-07'] as $code) {
             $order = $this->sell($this->sale(), $code)->assertCreated()->json('data.id');
             $this->api($code)->getJson('/api/v1/orders')->assertOk()->assertJsonCount(1, 'data')
@@ -220,7 +220,7 @@ class OrdersTest extends SalesTestCase
     #[Test]
     public function el_costo_de_entrega_se_cobra_sin_sumarse_a_la_comision(): void
     {
-        $this->product('8107')->forceFill(['commission_pct' => 5])->save();
+        $this->product('8107-MESSI')->forceFill(['commission_pct' => 5])->save();
         foreach (['delivery', 'intercity', 'agreed_point'] as $type) {
             $options = ['origin' => 'social_media', 'delivery' => [
                 'type' => $type, 'address' => 'Lugar acordado',
@@ -258,7 +258,7 @@ class OrdersTest extends SalesTestCase
         $this->sell($sale, key: $key)->assertCreated()->assertJsonPath('data.id', $first);
 
         $this->assertDatabaseCount('orders', 1);
-        $this->assertSame(2, $this->inventory('8107')['reserved']);
+        $this->assertSame(2, $this->inventory('8107-MESSI')['reserved']);
 
         Cache::flush();
         $this->sell($sale, 'KIM-05', $key)->assertConflict()->assertJsonPath('code', 'idempotency_conflict');
@@ -328,7 +328,7 @@ class OrdersTest extends SalesTestCase
             ->assertJsonPath('data.can_cancel', false)
             ->assertJsonPath('data.can_upload_proof', false);
 
-        $this->assertSame(['stock' => 48, 'reserved' => 0], $this->inventory('8107'));
+        $this->assertSame(['stock' => 48, 'reserved' => 0], $this->inventory('8107-MESSI'));
         $this->assertDatabaseHas('orders', ['id_order' => $id, 'cancel_reason' => 'Se arrepintió']);
         $this->assertDatabaseHas('v_commission_sources', ['order_id' => $id, 'status' => 'cancelled']);
 
@@ -346,7 +346,7 @@ class OrdersTest extends SalesTestCase
     {
         $this->seed(LocalStockSeeder::class);
 
-        $this->assertSame(48, $this->inventory('8107')['stock']);
-        $this->assertSame(1, \DB::table('stock_movements')->where('product_id', $this->product('8107')->getKey())->count());
+        $this->assertSame(48, $this->inventory('8107-MESSI')['stock']);
+        $this->assertSame(1, \DB::table('stock_movements')->where('product_id', $this->product('8107-MESSI')->getKey())->count());
     }
 }

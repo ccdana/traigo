@@ -72,11 +72,11 @@ class ControlOrdersTest extends ControlTestCase
     #[Test]
     public function devolver_lo_entregado_revierte_el_cobro_la_comision_y_vuelve_al_stock(): void
     {
-        $this->setRate('8107', 5);
+        $this->setRate('8107-MESSI', 5);
         $proof = $this->proofSale();
         $this->confirm($proof['payment']);
         $this->deliver($proof['order']);
-        $this->assertSame(['stock' => 46, 'reserved' => 0], $this->inventory('8107'));
+        $this->assertSame(['stock' => 46, 'reserved' => 0], $this->inventory('8107-MESSI'));
         $this->control("orders/{$proof['order']}")->assertJsonPath('data.can_return', true)
             ->assertJsonPath('data.can_mark_duplicate', false);
 
@@ -84,7 +84,7 @@ class ControlOrdersTest extends ControlTestCase
         $this->act("orders/{$proof['order']}/return", ['reason' => ''])->assertJsonPath('message', 'Escribe el motivo.');
         $this->act("orders/{$proof['order']}/return", ['reason' => 'Llegó golpeado'])->assertNoContent();
 
-        $this->assertSame(['stock' => 48, 'reserved' => 0], $this->inventory('8107'));
+        $this->assertSame(['stock' => 48, 'reserved' => 0], $this->inventory('8107-MESSI'));
         $this->assertDatabaseHas('stock_movements', [
             'order_id' => $proof['order'], 'type' => 'sale_return', 'quantity' => 2, 'note' => 'Llegó golpeado',
         ]);
@@ -113,7 +113,7 @@ class ControlOrdersTest extends ControlTestCase
 
         $this->act("orders/{$order}/return", ['reason' => 'Se arrepintió'])->assertNoContent();
 
-        $this->assertSame(['stock' => 48, 'reserved' => 0], $this->inventory('8107'));
+        $this->assertSame(['stock' => 48, 'reserved' => 0], $this->inventory('8107-MESSI'));
         $this->assertDatabaseHas('payments', ['order_id' => $order, 'status' => 'rejected']);
         $this->assertDatabaseHas('v_commission_sources', ['order_id' => $order, 'status' => 'cancelled']);
         $this->assertDatabaseMissing('v_commission_sources', ['order_id' => $order, 'kind' => 'adjustment']);
@@ -131,7 +131,7 @@ class ControlOrdersTest extends ControlTestCase
             ->assertJsonPath('message', 'Elige como original un pedido vigente.');
         $this->act("orders/{$copy['order']}/duplicate", ['original_order_id' => $original])->assertNoContent();
 
-        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107'));
+        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107-MESSI'));
         $this->assertDatabaseHas('orders', [
             'id_order' => $copy['order'], 'status' => 'cancelled', 'cancel_reason' => 'duplicate', 'duplicate_of_id' => $original,
         ]);

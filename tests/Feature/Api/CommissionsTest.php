@@ -6,14 +6,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 
-/** La liquidación mensual. Aquí el tomatodo 8107 paga 5 %: Bs 8,70 por venta. */
+/** La liquidación mensual. Aquí el tomatodo 8107-MESSI paga 5 %: Bs 8,70 por venta. */
 class CommissionsTest extends ControlTestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->setRate('8107', 5);
+        $this->setRate('8107-MESSI', 5);
     }
 
     private function month(string $month): TestResponse
@@ -66,7 +66,7 @@ class CommissionsTest extends ControlTestCase
         $this->travelTo('2027-01-02 10:00:00');
         $this->act('commissions/2026-11/send')->assertJsonPath('code', 'nothing_to_settle');
 
-        $this->setRate('8107', null);
+        $this->setRate('8107-MESSI', null);
         $pending = $this->paidSale('KIM-05');
         \App\Services\Control\Commissions::forOrder($pending['order'])->update(['earned_at' => '2026-12-20 10:00:00']);
         $this->month('2026-12')

@@ -7,12 +7,10 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Solo para probar ventas en una PC de desarrollo: carga el mismo stock de
- * ejemplo que la demo de la app en los productos que están en 0, con su
- * movimiento «initial» en el kardex. El stock de verdad se carga desde la app
- * (almacén). Nunca corre en producción.
- *
- *   php artisan db:seed --class=LocalStockSeeder
+ * Cantidades de ejemplo para las pruebas automáticas, sobre el catálogo sin
+ * inventario: llena los productos que están en 0, con su movimiento «initial»
+ * en el kardex. El inventario real lo carga InventorySeeder. Nunca corre en
+ * producción.
  */
 class LocalStockSeeder extends Seeder
 {

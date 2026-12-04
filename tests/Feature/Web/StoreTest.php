@@ -114,7 +114,7 @@ class StoreTest extends WebTestCase
             'starts_at' => now()->addDays(2),
             'ends_at' => now()->addDays(3),
         ]);
-        $featured = $this->product('8109');
+        $featured = $this->product('8109-RONALDO');
         $this->stock($featured, 10);
         $this->promotion($featured, ['name' => 'Puerta abierta', 'calendar_day' => 4]);
 

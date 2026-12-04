@@ -51,9 +51,9 @@ Comprueba en `.env`: `APP_ENV=local`, `APP_DEBUG=true`, `DB_HOST=db`,
 docker compose up -d --build
 ```
 
-La primera vez instala dependencias, migra, carga los datos de prueba con PIN
-`1234` y stock de ejemplo, y compila la tienda. Nginx espera a que Laravel y
-los recursos estén listos. Abre <http://localhost:8000>. Si cambias el puerto,
+La primera vez instala dependencias, migra, carga los datos de Traigo (catálogo
+e inventario incluidos) con el PIN de prueba `1234`, y compila la tienda. Nginx
+espera a que Laravel y los recursos estén listos. Abre <http://localhost:8000>. Si cambias el puerto,
 actualiza tanto `HTTP_PORT` como `APP_URL` en el mismo `.env`.
 
 La app en el emulador usa `API_BASE_URL=http://10.0.2.2:8000/api/v1`.
@@ -317,13 +317,10 @@ Para entrar con el PIN `1234`, como en la demo de la app (solo con
 php artisan db:seed --class=LocalPinSeeder
 ```
 
-El inventario empieza en 0: el de verdad se carga desde la app (almacén →
-Stock, «Inventario inicial»). Para probar ventas rápido en desarrollo, puedes
-cargar el stock de ejemplo de la demo:
-
-```powershell
-php artisan db:seed --class=LocalStockSeeder
-```
+La carga inicial (`--seed`) deja el catálogo y el inventario del 04/12/2026:
+lo que llegó, menos lo dañado. No registra ventas: cada una se anota desde la
+app, para que quede a nombre de quien vendió. Los datos están en
+`database/seeders/data/catalog.php`.
 
 Levanta la API. `0.0.0.0` permite entrar desde un celular de la misma red:
 

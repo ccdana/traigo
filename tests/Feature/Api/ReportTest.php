@@ -148,7 +148,7 @@ class ReportTest extends ControlTestCase
     #[Test]
     public function el_reporte_de_comisiones_va_por_persona_y_por_producto(): void
     {
-        $this->setRate('8107', 5);
+        $this->setRate('8107-MESSI', 5);
         $sale = $this->proofSale();
         $this->confirm($sale['payment']);
 
@@ -156,7 +156,7 @@ class ReportTest extends ControlTestCase
 
         $this->assertSame(['Resumen', 'Por persona', 'Por producto', 'Detalle', 'Liquidación'], array_keys($sheets));
         $this->assertSame(['Alison', 1, 0, 8.7], [$sheets['Por persona'][1][0], (int) $sheets['Por persona'][1][1], (int) $sheets['Por persona'][1][2], (float) $sheets['Por persona'][1][3]]);
-        $this->assertSame(['Alison', '8107', 2], [$sheets['Por producto'][1][0], (string) $sheets['Por producto'][1][1], (int) $sheets['Por producto'][1][3]]);
+        $this->assertSame(['Alison', '8107-MESSI', 2], [$sheets['Por producto'][1][0], (string) $sheets['Por producto'][1][1], (int) $sheets['Por producto'][1][3]]);
         $this->act("orders/{$sale['order']}/return", ['reason' => 'Devolución'])->assertNoContent();
         $split = $this->sheets($this->report('commissions', '2026-12', options: ['separate_adjustments' => 1])->assertOk());
         $this->assertSame(['Resumen', 'Por persona', 'Por producto', 'Detalle', 'Ajustes y devoluciones', 'Liquidación'], array_keys($split));

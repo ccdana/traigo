@@ -17,8 +17,8 @@ abstract class WebTestCase extends TestCase
 {
     use RefreshDatabase;
 
-    /** Tomatodos de Messi: Bs 87 por unidad; Bs 82 desde 24. */
-    protected const CODE = '8107';
+    /** Tomatodo Messi sin bombilla (boquilla normal): Bs 87 por unidad; Bs 82 desde 24. */
+    protected const CODE = '8107-MESSI';
 
     protected function setUp(): void
     {

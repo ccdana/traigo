@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 class PriceTest extends ControlTestCase
 {
     /** @param  array<string, mixed>  $changes */
-    private function propose(array $changes, string $code = '8107'): TestResponse
+    private function propose(array $changes, string $code = '8107-MESSI'): TestResponse
     {
         return $this->act("products/{$this->product($code)->getKey()}/price-changes", $changes);
     }
@@ -18,11 +18,11 @@ class PriceTest extends ControlTestCase
     #[Test]
     public function la_ficha_muestra_lo_vigente_y_lo_que_espera(): void
     {
-        $id = $this->product('8107')->getKey();
+        $id = $this->product('8107-MESSI')->getKey();
 
         $this->control("products/{$id}")
             ->assertOk()
-            ->assertJsonPath('data.item_code', '8107')
+            ->assertJsonPath('data.item_code', '8107-MESSI')
             ->assertJsonPath('data.category', 'Tomatodos')
             ->assertJsonPath('data.current', [
                 'price_unit' => '87.00', 'price_wholesale' => '82.00', 'wholesale_min_qty' => 24,
@@ -70,13 +70,13 @@ class PriceTest extends ControlTestCase
             $this->propose($changes)->assertUnprocessable()->assertJsonPath('message', $message);
         }
 
-        DB::table('products')->where('id_product', $this->product('8107')->getKey())
+        DB::table('products')->where('id_product', $this->product('8107-MESSI')->getKey())
             ->update(['price_wholesale_bs' => null, 'wholesale_min_qty' => null]);
         $this->propose(['price_wholesale' => '80'])
             ->assertJsonPath('message', 'El precio por mayor y su mínimo van juntos.');
         $this->propose(['price_wholesale' => '80', 'wholesale_min_qty' => 12])->assertCreated();
 
-        $this->act('products/'.$this->product('8107')->getKey().'/price-changes', ['cost' => '1'], 'ALI-04')
+        $this->act('products/'.$this->product('8107-MESSI')->getKey().'/price-changes', ['cost' => '1'], 'ALI-04')
             ->assertForbidden();
     }
 }

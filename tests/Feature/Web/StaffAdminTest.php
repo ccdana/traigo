@@ -116,10 +116,10 @@ class StaffAdminTest extends WebTestCase
 
         $this->from('/equipo/productos/nuevo')->post('/equipo/productos', $this->newProduct(['price_wholesale_bs' => '95']))
             ->assertSessionHasErrors('form');
-        $this->post('/equipo/productos', $this->newProduct(['item_code' => '8107']))->assertSessionHasErrors('item_code');
+        $this->post('/equipo/productos', $this->newProduct(['item_code' => '8107-MESSI']))->assertSessionHasErrors('item_code');
         $this->post('/equipo/productos', $this->newProduct(['wholesale_min_qty' => null]))->assertSessionHasErrors('wholesale_min_qty');
 
-        $this->assertSame(62, DB::table('products')->count());
+        $this->assertSame(64, DB::table('products')->count());
     }
 
     #[Test]
@@ -130,7 +130,7 @@ class StaffAdminTest extends WebTestCase
 
         // Editar los datos no toca los precios aunque se envíen.
         $this->as('DIR-08')->patch($url, [
-            'name' => 'Tomatodos de Messi', 'category_id' => $product->category_id, 'price_unit_bs' => '1',
+            'name' => 'Tomatodo Messi sin bombilla (boquilla normal)', 'category_id' => $product->category_id, 'price_unit_bs' => '1',
         ])->assertSessionHasNoErrors();
         $this->assertSame('87.00', $this->product()->price_unit_bs);
 
@@ -205,7 +205,7 @@ class StaffAdminTest extends WebTestCase
 
         [$first, $second] = DB::table('product_images')->orderBy('position')->get()->all();
         $this->assertGreaterThan($first->id_product_image, $second->id_product_image);
-        $this->assertMatchesRegularExpression('~/producto-8107-foto-\d{8}-\d{6}-[a-f0-9]{12}\.webp$~', $first->public_id);
+        $this->assertMatchesRegularExpression('~/producto-8107-messi-foto-\d{8}-\d{6}-[a-f0-9]{12}\.webp$~', $first->public_id);
         $this->patch("{$url}/{$second->id_product_image}");
         $this->assertSame($second->id_product_image, DB::table('product_images')->orderBy('position')->value('id_product_image'));
         $this->get('/producto/'.$this->product()->slug)->assertSee($second->url, false);
@@ -235,7 +235,7 @@ class StaffAdminTest extends WebTestCase
 
         Http::assertSentCount(2);
         Http::assertSent(fn (HttpRequest $request) => str_ends_with($request->url(), '/upload')
-            && str_contains($request->body(), 'producto-8107-foto-')
+            && str_contains($request->body(), 'producto-8107-messi-foto-')
             && str_contains($request->body(), 'Content-Type: image/webp')
             && str_contains($request->body(), 'WEBP'));
         // El secreto firma, pero nunca viaja.

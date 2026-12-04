@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 
 class DispatchTest extends CampaignTestCase
 {
-    private function cashSale(array $lines = ['8107' => 2], string $total = '174.00', ?string $promisedAt = null): string
+    private function cashSale(array $lines = ['8107-MESSI' => 2], string $total = '174.00', ?string $promisedAt = null): string
     {
         return $this->sell($this->sale($lines, $total, [
             'payment_method' => 'cash',
@@ -96,7 +96,7 @@ class DispatchTest extends CampaignTestCase
     {
         $later = $this->cashSale(promisedAt: '2026-12-03T18:00:00-04:00');
         $sooner = $this->cashSale(promisedAt: '2026-12-03T13:00:00-04:00');
-        $webNew = $this->webOrder(['8109' => 1]);
+        $webNew = $this->webOrder(['8109-RONALDO' => 1]);
         $webOld = $this->webOrder(['8850' => 1], paidAt: '2026-12-03 08:00:00');
         $unpaid = $this->sell($this->sale())->json('data.id');
         $cancelled = $this->sell($this->sale())->json('data.id');
@@ -111,8 +111,8 @@ class DispatchTest extends CampaignTestCase
             ->assertJsonPath('data.0.is_late', true)
             ->assertJsonPath('data.1.is_late', false)
             ->assertJsonPath('data.2.is_late', false)
-            ->assertJsonPath('data.0.items_label', 'Tomatodos de Messi × 2')
-            ->assertJsonPath('data.0.lines', [['item_code' => '8107', 'name' => 'Tomatodos de Messi', 'quantity' => 2]])
+            ->assertJsonPath('data.0.items_label', 'Tomatodo Messi sin bombilla (boquilla normal) × 2')
+            ->assertJsonPath('data.0.lines', [['item_code' => '8107-MESSI', 'name' => 'Tomatodo Messi sin bombilla (boquilla normal)', 'quantity' => 2]])
             ->assertJsonPath('data.0.status', 'paid')
             ->assertJsonPath('data.0.delivery_type', 'pickup')
             ->assertJsonPath('data.0.shipping_address', null)
@@ -145,7 +145,7 @@ class DispatchTest extends CampaignTestCase
     public function al_entregar_lo_apartado_sale_de_la_bodega_y_queda_en_el_kardex(): void
     {
         $order = $this->cashSale();
-        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107'));
+        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107-MESSI'));
 
         $this->advance($order, 'delivered')->assertConflict()->assertJsonPath('code', 'invalid_status');
         $this->advance($order, 'ready')->assertNoContent();
@@ -154,7 +154,7 @@ class DispatchTest extends CampaignTestCase
         $this->travel(1)->hours();
         $this->advance($order, 'delivered')->assertNoContent();
 
-        $this->assertSame(['stock' => 46, 'reserved' => 0], $this->inventory('8107'));
+        $this->assertSame(['stock' => 46, 'reserved' => 0], $this->inventory('8107-MESSI'));
         $this->assertDatabaseHas('stock_movements', [
             'order_id' => $order, 'type' => 'sale', 'quantity' => -2,
             'source' => 'app', 'created_by' => $this->member('ISA-03')->getKey(),
@@ -181,21 +181,21 @@ class DispatchTest extends CampaignTestCase
     #[Test]
     public function de_un_combo_salen_sus_componentes(): void
     {
-        $combo = $this->combo(['8107' => 1, '8109' => 2]);
-        $order = $this->webOrder(['8109' => 1], [$combo => 2]);
+        $combo = $this->combo(['8107-MESSI' => 1, '8109-RONALDO' => 2]);
+        $order = $this->webOrder(['8109-RONALDO' => 1], [$combo => 2]);
 
         $this->dispatches()
-            ->assertJsonPath('data.0.items_label', 'Tomatodos de Ronaldo × 1 y 1 producto más')
+            ->assertJsonPath('data.0.items_label', 'Tomatodo Ronaldo con bombilla × 1 y 1 producto más')
             ->assertJsonPath('data.0.lines', [
-                ['item_code' => '8109', 'name' => 'Tomatodos de Ronaldo', 'quantity' => 5],
-                ['item_code' => '8107', 'name' => 'Tomatodos de Messi', 'quantity' => 2],
+                ['item_code' => '8109-RONALDO', 'name' => 'Tomatodo Ronaldo con bombilla', 'quantity' => 5],
+                ['item_code' => '8107-MESSI', 'name' => 'Tomatodo Messi sin bombilla (boquilla normal)', 'quantity' => 2],
             ]);
 
         $this->advance($order, 'ready')->assertNoContent();
         $this->advance($order, 'delivered')->assertNoContent();
 
-        $this->assertSame(['stock' => 46, 'reserved' => 0], $this->inventory('8107'));
-        $this->assertSame(['stock' => 55, 'reserved' => 0], $this->inventory('8109'));
+        $this->assertSame(['stock' => 46, 'reserved' => 0], $this->inventory('8107-MESSI'));
+        $this->assertSame(['stock' => 55, 'reserved' => 0], $this->inventory('8109-RONALDO'));
         $this->assertEqualsCanonicalizing(
             [-2, -5],
             DB::table('stock_movements')->where('order_id', $order)->pluck('quantity')->all(),
@@ -205,17 +205,17 @@ class DispatchTest extends CampaignTestCase
     #[Test]
     public function si_no_alcanza_lo_apartado_no_se_descuenta_nada(): void
     {
-        $order = $this->cashSale(['8107' => 2, '8109' => 1], '263.00');
+        $order = $this->cashSale(['8107-MESSI' => 2, '8109-RONALDO' => 1], '263.00');
         $this->advance($order, 'ready')->assertNoContent();
         // Algo por fuera de la app soltó lo apartado.
-        DB::table('inventory')->where('product_id', $this->product('8109')->getKey())->update(['reserved' => 0]);
+        DB::table('inventory')->where('product_id', $this->product('8109-RONALDO')->getKey())->update(['reserved' => 0]);
 
         $this->advance($order, 'delivered')
             ->assertConflict()
             ->assertJsonPath('code', 'insufficient_stock')
-            ->assertJsonPath('message', 'El stock apartado de Tomatodos de Ronaldo no alcanza para entregar este pedido.');
+            ->assertJsonPath('message', 'El stock apartado de Tomatodo Ronaldo con bombilla no alcanza para entregar este pedido.');
 
-        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107'));
+        $this->assertSame(['stock' => 48, 'reserved' => 2], $this->inventory('8107-MESSI'));
         $this->assertDatabaseMissing('stock_movements', ['order_id' => $order]);
         $this->assertDatabaseHas('orders', ['id_order' => $order, 'status' => 'ready']);
     }
@@ -248,8 +248,8 @@ class DispatchTest extends CampaignTestCase
     #[Test]
     public function el_despacho_conserva_la_composicion_del_combo_que_se_vendio(): void
     {
-        $product = $this->product('8107');
-        $combo = $this->combo(['8107' => 2]);
+        $product = $this->product('8107-MESSI');
+        $combo = $this->combo(['8107-MESSI' => 2]);
         $order = $this->webOrder(combos: [$combo => 1]);
         DB::table('combo_items')->where('combo_id', $combo)->update(['quantity' => 3]);
 

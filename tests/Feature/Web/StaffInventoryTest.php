@@ -67,10 +67,10 @@ class StaffInventoryTest extends WebTestCase
     {
         $this->actingAs($this->member('DIR-08'), 'web');
         $this->stock($this->product(), 3);
-        $this->stock($this->product('8109'), 50);
-        $this->get('/equipo/inventario?estado=low')->assertViewHas('products', fn ($products) => $products->total() === 1)->assertSee('Tomatodos de Messi');
-        $this->get('/equipo/inventario?buscar=ronaldo')->assertViewHas('products', fn ($products) => $products->total() === 1);
-        $this->get('/equipo/inventario')->assertViewHas('summary', fn ($summary) => $summary->products === 62 && $summary->stock === 53 && $summary->low_stock === 1 && $summary->out_of_stock === 60);
+        $this->stock($this->product('8109-RONALDO'), 50);
+        $this->get('/equipo/inventario?estado=low')->assertViewHas('products', fn ($products) => $products->total() === 1)->assertSee('Tomatodo Messi sin bombilla (boquilla normal)');
+        $this->get('/equipo/inventario?buscar=ronaldo')->assertViewHas('products', fn ($products) => $products->total() === 2);
+        $this->get('/equipo/inventario')->assertViewHas('summary', fn ($summary) => $summary->products === 64 && $summary->stock === 53 && $summary->low_stock === 1 && $summary->out_of_stock === 62);
     }
 
     #[Test]
