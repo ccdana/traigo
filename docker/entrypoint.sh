@@ -2,31 +2,36 @@
 # Arranque de los contenedores de Traigo.
 #   TRAIGO_PREPARAR=true     (solo «app») espera la base, migra y, si está vacía,
 #                            carga los datos reales de Traigo.
-#   TRAIGO_DEV=true          (compose.yaml) instala dependencias y crea el .env
-#                            si falta.
+#   TRAIGO_DEV=true          (compose.yaml) instala dependencias de desarrollo.
 #   TRAIGO_DATOS_PRUEBA=true (desarrollo) PIN 1234 y stock de ejemplo.
 set -eu
 cd /var/www/html
 
-# Lo que escriba artisan tiene que poder leerlo y cambiarlo Apache.
+# Lo que escriba artisan tiene que poder leerlo y cambiarlo PHP-FPM.
 como_web() { runuser -u www-data -- "$@"; }
+
+mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
+    storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+chown -R www-data:www-data storage/framework storage/logs bootstrap/cache
+# «respaldo» monta los archivos en solo lectura: solo «app» cambia su dueño.
+if [ "${TRAIGO_PREPARAR:-false}" = "true" ]; then
+    chown -R www-data:www-data storage/app
+fi
 
 if [ "${TRAIGO_DEV:-false}" = "true" ]; then
     if [ "${TRAIGO_PREPARAR:-false}" = "true" ]; then
-        [ -f .env ] || cp .env.example .env
         if [ ! -f vendor/autoload.php ] || [ composer.lock -nt vendor/autoload.php ]; then
             composer install --no-interaction --no-progress --prefer-dist
             touch vendor/autoload.php
         fi
-        grep -q '^APP_KEY=base64:' .env || php artisan key:generate --force --no-interaction
         # Una configuración en caché de tu PC apuntaría a otra base.
         php artisan config:clear --no-interaction
     fi
-    # En Linux la carpeta montada puede no ser de www-data.
-    como_web test -w storage/logs || chmod -R a+rwX storage bootstrap/cache || true
-elif [ -z "${APP_KEY:-}" ]; then
-    echo 'Falta APP_KEY en .env.production. Genera una con:' >&2
-    echo '  docker compose -f compose.prod.yaml --env-file .env.production run --rm --no-deps --entrypoint php app artisan key:generate --show' >&2
+fi
+
+if [ -z "${APP_KEY:-}" ]; then
+    echo 'Falta APP_KEY en .env. Genera una y guárdala en ese archivo:' >&2
+    echo '  docker compose run --rm --no-deps --entrypoint php app artisan key:generate --show' >&2
     exit 1
 fi
 

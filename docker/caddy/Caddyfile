@@ -1,7 +1,0 @@
-# Caddy saca y renueva solo el certificado HTTPS de DOMAIN, que tiene que
-# apuntar a este servidor. Con DOMAIN=localhost usa uno propio, para probar.
-{$DOMAIN} {
-	encode zstd gzip
-	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy app:80
-}

@@ -1,0 +1,9 @@
+# Opcional, cuando ya existan dominio y certificado (ver README).
+# docker compose -f compose.prod.yaml -f compose.https.yaml up -d --build
+services:
+  nginx:
+    ports:
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./docker/nginx/templates/https.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro

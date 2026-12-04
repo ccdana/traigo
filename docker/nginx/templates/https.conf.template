@@ -1,0 +1,58 @@
+# Activar únicamente con compose.https.yaml y un certificado válido.
+server {
+    listen 80 default_server;
+    server_name ${DOMAIN};
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $php_backend app:9000;
+
+    # El control de salud interno sigue comprobando PHP y Laravel.
+    location = /up {
+        include fastcgi_params;
+        fastcgi_pass $php_backend;
+        fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+        fastcgi_param HTTP_PROXY "";
+    }
+
+    location / {
+        return 301 https://${DOMAIN}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name ${DOMAIN};
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    root /var/www/html/public;
+    index index.php;
+    charset utf-8;
+    server_tokens off;
+    client_max_body_size 12m;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $php_backend app:9000;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location /storage/ {
+        alias /var/www/html/storage/app/public/;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_pass $php_backend;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param HTTP_PROXY "";
+        fastcgi_read_timeout 60s;
+    }
+
+    location ~ \.php$ {
+        return 404;
+    }
+
+    location ~ /\. {
+        deny all;
+    }
+}

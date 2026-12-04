@@ -1,20 +1,18 @@
 # Backend de Traigo: API de la app y tienda web.
 #   compose.yaml       → desarrollo en tu PC (etapa «dev»)
-#   compose.prod.yaml  → servidor, con HTTPS de Caddy (etapa «prod», la final)
+#   compose.prod.yaml  → servidor (etapas «prod» para PHP y «web» para Nginx)
 
-# ---- PHP y Apache con lo que necesita Traigo -------------------------------
+# ---- PHP-FPM con lo que necesita Traigo ------------------------------------
 # Bookworm a propósito: trae pg_dump 15, la misma versión que la base.
-FROM php:8.4-apache-bookworm AS base
+FROM php:8.4-fpm-bookworm AS base
 
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
         libpq-dev libzip-dev postgresql-client tzdata unzip; \
     docker-php-ext-install -j"$(nproc)" opcache pdo_pgsql pgsql zip; \
-    a2enmod rewrite headers; \
     rm -rf /var/lib/apt/lists/*
 
-COPY docker/apache/traigo.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php/traigo.ini /usr/local/etc/php/conf.d/zz-traigo.ini
 COPY docker/entrypoint.sh /usr/local/bin/traigo-entrypoint
 COPY docker/respaldo.sh /usr/local/bin/traigo-respaldo
@@ -24,7 +22,7 @@ RUN sed -i 's/\r$//' /usr/local/bin/traigo-entrypoint /usr/local/bin/traigo-resp
 
 WORKDIR /var/www/html
 ENTRYPOINT ["traigo-entrypoint"]
-CMD ["apache2-foreground"]
+CMD ["php-fpm"]
 
 # ---- Dependencias de PHP, sin las de desarrollo ----------------------------
 FROM base AS vendor
@@ -63,3 +61,8 @@ COPY --from=assets /app/public/build ./public/build
 RUN rm -rf public/storage \
     && ln -s ../storage/app/public public/storage \
     && chown -R www-data:www-data storage bootstrap/cache
+
+# ---- Nginx: recursos estáticos de la misma compilación que PHP --------------
+FROM nginx:stable-alpine AS web
+COPY docker/nginx/templates/http.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=prod /var/www/html/public /var/www/html/public

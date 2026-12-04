@@ -21,36 +21,46 @@ almacén prepara y despacha el pedido.
 
 ## Con Docker
 
-Hace falta Docker Desktop (Windows o Mac) o Docker Engine con Compose, e
-internet para la primera construcción. `Dockerfile` arma PHP 8.4 con Apache;
-`compose.yaml` es para desarrollo y `compose.prod.yaml` para el servidor.
+Guías de despliegue paso a paso:
+
+- [Sin dominio: acceso por IP](docs/deploy-sin-dominio.md).
+- [Con dominio en Cloudflare y HTTPS: DNS, Zoho, certificado y renovación](docs/deploy-con-dominio.md).
+- [Preparación común del servidor Ubuntu](docs/deploy-preparacion.md).
+
+Se usa **un único `.env` en la raíz** para Docker Compose y Laravel. Ya está
+preparado en esta instalación; no se generan archivos por ambiente. Contiene
+secretos, por eso Git y la construcción de imágenes lo excluyen. En un clon
+nuevo debes crear ese archivo o transferirlo de forma segura antes de arrancar.
+
+El flujo es **PostgreSQL → PHP-FPM → Nginx**. PHP 8.4 ejecuta Laravel; Nginx
+sirve la tienda, la API y las imágenes públicas. PostgreSQL 15 guarda sus datos
+en un volumen y no publica puertos. El correo sale directamente por Zoho Mail;
+las imágenes se guardan en el servidor, sin servicios de imágenes externos.
+
+Hace falta Docker Desktop o Docker Engine con Compose, e internet durante la
+primera construcción. Se conservan los nombres de proyecto y los volúmenes
+anteriores: desarrollo (`traigo-dev`) y servidor (`traigo`) tienen datos separados.
 
 ### En tu PC
+
+Comprueba en `.env`: `APP_ENV=local`, `APP_DEBUG=true`, `DB_HOST=db`,
+`DOMAIN=localhost`, `HTTP_PORT=8000`, `APP_URL=http://localhost:8000` y
+`SESSION_SECURE_COOKIE=false`. Completa las credenciales de correo de Zoho.
 
 ```powershell
 docker compose up -d --build
 ```
 
-La primera vez tarda unos minutos. Instala las dependencias, migra la base,
-carga los datos de Traigo con el PIN `1234` y stock de ejemplo, y compila la
-tienda. Crea `.env` si no existe y escribe en `vendor` y `node_modules` propios
-del contenedor, sin tocar los de tu PC.
+La primera vez instala dependencias, migra, carga los datos de prueba con PIN
+`1234` y stock de ejemplo, y compila la tienda. Nginx espera a que Laravel y
+los recursos estén listos. Abre <http://localhost:8000>. Si cambias el puerto,
+actualiza tanto `HTTP_PORT` como `APP_URL` en el mismo `.env`.
 
-- Tienda y API: <http://localhost:8000>
-- Correos (códigos del segundo paso y registro): <http://localhost:8025>
-- Base: `localhost:54320`, usuario y contraseña `traigo`
-
-La app en el emulador usa `API_BASE_URL=http://10.0.2.2:8000/api/v1`. Si el
-puerto 8000 está ocupado (por ejemplo, por `php artisan serve`):
+La app en el emulador usa `API_BASE_URL=http://10.0.2.2:8000/api/v1`.
+Para un celular físico, usa la IP de tu PC en `APP_URL` y en la URL de la API.
 
 ```powershell
-$env:TRAIGO_PUERTO = "8080"; $env:TRAIGO_URL = "http://localhost:8080"; docker compose up -d
-```
-
-Comandos de uso diario:
-
-```powershell
-docker compose logs -f app
+docker compose logs -f nginx app programador
 ```
 
 ```powershell
@@ -65,106 +75,135 @@ docker compose run --rm recursos
 docker compose run --rm pruebas
 ```
 
-`recursos` vuelve a compilar los estilos de la tienda y `pruebas` corre las del
-backend en la base `traigo_test`. `docker compose down` detiene todo;
-`docker compose down -v` además **borra la base** y las dependencias.
+`pruebas` usa `traigo_test` y correo en memoria, sin enviar mensajes por Zoho.
+En un volumen de desarrollo creado antes de añadir la base de pruebas, créala
+una vez con `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" traigo_test'`.
+`docker compose down` conserva los datos; `docker compose down -v` los **borra**.
+Cambiar `DB_USERNAME`, `DB_DATABASE` o `DB_PASSWORD` en `.env` no cambia un
+PostgreSQL que ya tiene datos: hay que modificar también la base existente.
+
+### Correo de Zoho
+
+Todos los correos usan el mismo SMTP: acceso del equipo, registro y
+recuperación de contraseña. No hace falta otro contenedor ni otra configuración
+de correo. En el único `.env`, completa `MAIL_USERNAME`, `MAIL_PASSWORD` y
+`MAIL_FROM_ADDRESS` con la cuenta o un alias autorizado de Zoho. Las credenciales
+conservadas del proveedor anterior deben reemplazarse.
+
+La configuración inicial usa `MAIL_SCHEME=smtp`, `MAIL_PORT=587` (STARTTLS) y
+`MAIL_HOST=smtppro.zoho.com` para una organización de pago. Las cuentas
+personales/gratuitas pueden usar `smtp.zoho.com`. Confirma el servidor en tu
+cuenta: depende del plan y del centro de datos. Con 2FA, utiliza una contraseña
+de aplicación. Consulta la [configuración SMTP oficial de Zoho](https://www.zoho.com/mail/help/zoho-smtp.html).
+
+Después de cambiar `.env`, recrea los contenedores con el comando `up -d` de
+su ambiente. Un simple `restart` no vuelve a cargar las variables de Compose.
 
 ### En un servidor
 
-Un servidor Linux con Docker, un dominio que apunte a él y los puertos 80 y 443
-abiertos. Caddy saca y renueva el certificado HTTPS.
+Usa `compose.prod.yaml` directamente, sin combinarlo con el de desarrollo.
+En el mismo `.env`, configura `APP_ENV=production`, `APP_DEBUG=false`,
+`HTTP_PORT=80` y una contraseña de base propia del servidor. Conserva
+`DB_HOST=db` y la clave `APP_KEY`. Antes de tener dominio puedes usar
+`DOMAIN=localhost` y `APP_URL=http://IP-DEL-SERVIDOR`; deja
+`SESSION_SECURE_COOKIE=false` mientras uses HTTP.
 
 ```bash
-cp .env.production.example .env.production
+docker compose -f compose.prod.yaml up -d --build
 ```
 
-Completa `DOMAIN`, `DB_PASSWORD` y el correo (`MAIL_*`). Conviene un atajo:
+Se levantan `db`, `app`, `nginx`, `programador` y `respaldo`. Laravel migra y
+carga los datos reales iniciales, sin PIN ni stock de prueba. Nginx y PHP llevan
+los recursos de la misma compilación. PHP y PostgreSQL solo son accesibles
+dentro de Docker. La base y los archivos subidos persisten al reconstruir.
+
+Si es una instalación nueva y `APP_KEY` está vacío, construye la imagen,
+genera la clave y pega el resultado en `APP_KEY` del mismo `.env`:
 
 ```bash
-alias traigo='docker compose -f compose.prod.yaml --env-file .env.production'
-```
-
-Genera la clave y pégala en `APP_KEY`:
-
-```bash
-traigo build app
-```
-
-```bash
-traigo run --rm --no-deps --entrypoint php app artisan key:generate --show
-```
-
-Levanta todo:
-
-```bash
-traigo up -d --build
-```
-
-La primera vez migra la base y carga el equipo, el catálogo y la campaña, sin
-PIN ni stock. Después, el correo de Jime y Dirección y el PIN de cada persona:
-
-```bash
-traigo exec -u www-data app php artisan traigo:correo JIM-01 correo@ejemplo.com
+docker compose -f compose.prod.yaml build app
 ```
 
 ```bash
-traigo exec -u www-data app php artisan traigo:pin JIM-01
+docker compose -f compose.prod.yaml run --rm --no-deps --entrypoint php app artisan key:generate --show
 ```
 
-La app se conecta con `API_BASE_URL=https://tu-dominio/api/v1`. Para
-actualizar (las migraciones corren solas):
+Luego ejecuta `up -d --build` y configura el correo y PIN de las personas:
 
 ```bash
-git pull
+docker compose -f compose.prod.yaml exec -u www-data app php artisan traigo:correo JIM-01 correo@ejemplo.com
 ```
 
 ```bash
-traigo up -d --build
+docker compose -f compose.prod.yaml exec -u www-data app php artisan traigo:pin JIM-01
 ```
 
-Quedan en marcha la web (`app`), el HTTPS (`caddy`), las tareas programadas
-(`programador`), la base (`db`) y el respaldo (`respaldo`). Los registros se ven
-con `traigo logs -f app programador respaldo`.
+Para actualizar, descarga el código y repite `up -d --build`. Puedes consultar
+los registros con `docker compose -f compose.prod.yaml logs -f nginx app programador respaldo`.
 
-Para probar la configuración de producción en una PC, usa `DOMAIN=localhost`
-(el certificado es propio y el navegador avisa) con los puertos 80 y 443 libres.
+### Añadir un dominio y HTTPS
+
+1. Apunta el DNS del dominio al servidor y abre los puertos 80 y 443.
+2. En `.env`, cambia `DOMAIN=tu-dominio.com`, `APP_URL=https://tu-dominio.com`,
+   `HTTP_PORT=80`, `HTTPS_PORT=443` y `SESSION_SECURE_COOKIE=true`.
+3. Coloca un certificado válido y su clave en
+   `docker/nginx/certs/fullchain.pem` y `docker/nginx/certs/privkey.pem`.
+   Esos archivos están excluidos de Git y de las imágenes.
+4. Activa la configuración HTTPS preparada:
+
+```bash
+docker compose -f compose.prod.yaml -f compose.https.yaml up -d --build
+```
+
+Nginx redirige HTTP a HTTPS. El certificado debe obtenerse y renovarse con tu
+proveedor o cliente ACME; esta configuración no lo emite ni lo renueva sola.
+Después de renovarlo, ejecuta
+`docker compose -f compose.prod.yaml -f compose.https.yaml exec nginx nginx -s reload`.
+Usa ambos archivos Compose también en las siguientes actualizaciones con HTTPS.
+La app móvil usará `API_BASE_URL=https://tu-dominio.com/api/v1`.
+No hace falta `TRUSTED_PROXIES` cuando este Nginx termina el TLS: comunica el
+HTTPS directamente a PHP-FPM.
 
 ### Respaldos
 
-Cada día a las 03:00 (hora de Bolivia) quedan en `respaldos/` la base
-(`.base.dump`) y los archivos subidos (`.archivos.tar.gz`); se conservan 14
-días y «Más» muestra la fecha. **Cópialos fuera del servidor.** Uno ahora:
+En producción, cada día a `RESPALDO_HORA` (03:00 en Bolivia por defecto),
+`respaldo` guarda la base y los archivos subidos en `respaldos/`. Conserva
+`RESPALDO_DIAS` días (14 por defecto). Copia esos respaldos fuera del servidor.
+Para generar uno ahora:
 
 ```bash
-traigo exec respaldo traigo-respaldo ahora
+docker compose -f compose.prod.yaml exec respaldo traigo-respaldo ahora
 ```
 
-Restaurar **reemplaza la base actual** (cambia `FECHA` por la del archivo):
+Restaurar **reemplaza la base actual**. Con el sistema detenido para escrituras,
+restaura la base y los archivos del mismo respaldo. Cambia `FECHA` por el sello
+real del archivo:
 
 ```bash
-traigo stop app programador respaldo
-```
-
-```bash
-traigo exec db dropdb -U traigo traigo && traigo exec db createdb -U traigo traigo
-```
-
-```bash
-sudo cat respaldos/traigo-FECHA.base.dump | traigo exec -T db pg_restore -U traigo -d traigo --no-owner
+docker compose -f compose.prod.yaml stop nginx app programador respaldo
 ```
 
 ```bash
-traigo run --rm --no-deps -v "$PWD/respaldos:/respaldos:ro" --entrypoint tar app -xzf /respaldos/traigo-FECHA.archivos.tar.gz -C /var/www/html/storage
+docker compose -f compose.prod.yaml exec db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
 ```
 
 ```bash
-traigo up -d
+cat respaldos/traigo-FECHA.base.dump | docker compose -f compose.prod.yaml exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner'
 ```
 
-Si era una prueba de restauración, anótala (el Excel la exige):
+```bash
+docker compose -f compose.prod.yaml run --rm --no-deps -v "$PWD/respaldos:/respaldos:ro" --entrypoint tar app -xzf /respaldos/traigo-FECHA.archivos.tar.gz -C /var/www/html/storage
+```
 
 ```bash
-traigo exec -u www-data app php artisan traigo:respaldo restauracion
+docker compose -f compose.prod.yaml up -d
+```
+
+Añade `-f compose.https.yaml` a estos comandos si ya activaste HTTPS. Si era
+una prueba de restauración, registra el resultado:
+
+```bash
+docker compose -f compose.prod.yaml exec -u www-data app php artisan traigo:respaldo restauracion
 ```
 
 ## Instalar en una PC de desarrollo sin Docker
@@ -174,7 +213,7 @@ PostgreSQL 13 o superior. Laragon ya trae todo.
 
 ```powershell
 composer install
-copy .env.example .env
+# Configura el único .env de esta instalación (ver «Con Docker»).
 php artisan key:generate
 ```
 
@@ -200,14 +239,12 @@ npm run build
 La tienda requiere que Dirección cargue el QR de pago en el panel y que haya
 stock disponible para recibir pedidos.
 
-Sin `CLOUDINARY_URL`, los archivos subidos se guardan localmente en
-`storage/app/public`. Ejecuta `php artisan storage:link` para publicar las
-fotos de productos en cada instalación. El QR bancario local se sirve desde
-TRAIGO y su archivo debe existir en `storage/app/public/qr` de la instalación
-que atiende la solicitud. Si dos equipos comparten la base pero ejecutan
-instancias distintas de Laravel, también necesitan compartir ese
-almacenamiento o usar la misma nube de Cloudinary. Git no incluye los archivos
-subidos.
+Los archivos subidos se guardan en el servidor. Ejecuta
+`php artisan storage:link` si usas Laravel fuera de Docker; Nginx ya publica
+las imágenes desde `storage/app/public`. El QR local debe existir en
+`storage/app/public/qr` de la instalación que atiende la solicitud. Si varias
+instancias comparten la base, deben compartir también el almacenamiento.
+Git no incluye los archivos subidos.
 
 ### Tienda y administración web
 
@@ -233,7 +270,7 @@ muestra su prefijo y las longitudes nacionales de celular. Se escribe el
 número después del prefijo. Para Bolivia son ocho dígitos después de `+591`.
 
 Para entregar el código de registro al buzón del cliente, configura
-`MAIL_REGISTRATION_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`,
+`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`,
 `MAIL_USERNAME`, `MAIL_PASSWORD` y un `MAIL_FROM_ADDRESS` autorizado por tu
 proveedor. Usa los valores de conexión de ese proveedor y guarda las
 credenciales en el entorno local o en el gestor de secretos del servidor.
@@ -316,9 +353,9 @@ tienda y valida los cierres de caja.
 
 ## Antes de producción
 
-Con `compose.prod.yaml` ya quedan resueltos el modo producción, el HTTPS, el
-proxy, las subidas, las tareas programadas y los respaldos; faltan el correo
-real y los PIN. Sin Docker, hay que cubrir todo esto:
+Con Docker, completa el único `.env` para producción y Zoho, activa HTTPS
+cuando tengas dominio y certificado, y configura los PIN (ver «Con Docker»).
+Sin Docker, hay que cubrir todo esto:
 
 - `APP_ENV=production`, `APP_DEBUG=false` y **HTTPS**.
 - Correo real en `MAIL_*`. Con `MAIL_MAILER=log` la API **no envía** códigos en

@@ -1,110 +1,23 @@
-# Servidor: HTTPS con Caddy, PostgreSQL, tareas programadas y respaldo diario.
-# Antes: copia .env.production.example como .env.production y complétalo.
-#   docker compose -f compose.prod.yaml --env-file .env.production up -d --build
+# Servidor: docker compose -f compose.prod.yaml up -d --build
+# Usa el mismo .env. No se combina con compose.yaml.
 name: traigo
 
-x-entorno: &entorno
-  APP_ENV: production
-  APP_DEBUG: "false"
-  APP_URL: https://${DOMAIN:?Falta DOMAIN en .env.production}
-  LOG_CHANNEL: stderr
-  DB_CONNECTION: pgsql
-  DB_URL: ""
-  DB_HOST: db
-  DB_PORT: "5432"
-  DB_DATABASE: ${DB_DATABASE:-traigo}
-  DB_USERNAME: ${DB_USERNAME:-traigo}
-  DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env.production}
-  FILESYSTEM_DISK: local
-  SESSION_DRIVER: database
-  SESSION_SECURE_COOKIE: "true"
-  CACHE_STORE: database
-  QUEUE_CONNECTION: sync
-  # Confía en el HTTPS que informa Caddy, el único que llega a la app.
-  TRUSTED_PROXIES: REMOTE_ADDR
-
-x-traigo: &traigo
+x-app: &app
   image: traigo-backend:prod
-  env_file: .env.production
+  pull_policy: never
+  env_file: .env
   restart: unless-stopped
+  volumes:
+    - archivos:/var/www/html/storage/app
 
 services:
-  app:
-    <<: *traigo
-    build:
-      context: .
-      target: prod
-    pull_policy: build
-    environment:
-      <<: *entorno
-      TRAIGO_PREPARAR: "true"
-    volumes:
-      - archivos:/var/www/html/storage/app
-    depends_on:
-      db:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 90s
-
-  programador:
-    <<: *traigo
-    pull_policy: never
-    command: ["php", "artisan", "schedule:work"]
-    init: true
-    stop_signal: SIGTERM
-    environment: *entorno
-    volumes:
-      - archivos:/var/www/html/storage/app
-    depends_on:
-      app:
-        condition: service_healthy
-
-  respaldo:
-    <<: *traigo
-    pull_policy: never
-    command: ["traigo-respaldo"]
-    init: true
-    stop_signal: SIGTERM
-    environment:
-      <<: *entorno
-      TZ: America/La_Paz
-      RESPALDO_HORA: ${RESPALDO_HORA:-03:00}
-      RESPALDO_DIAS: ${RESPALDO_DIAS:-14}
-    volumes:
-      - archivos:/var/www/html/storage/app:ro
-      - ./respaldos:/respaldos
-    depends_on:
-      app:
-        condition: service_healthy
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    environment:
-      DOMAIN: ${DOMAIN}
-    volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-datos:/data
-      - caddy-config:/config
-    depends_on:
-      app:
-        condition: service_healthy
-
   db:
     image: postgres:15-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-traigo}
-      POSTGRES_USER: ${DB_USERNAME:-traigo}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE:?Falta DB_DATABASE en .env}
+      POSTGRES_USER: ${DB_USERNAME:?Falta DB_USERNAME en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
       TZ: America/La_Paz
     volumes:
       - base:/var/lib/postgresql/data
@@ -114,8 +27,70 @@ services:
       timeout: 3s
       retries: 20
 
+  app:
+    <<: *app
+    build:
+      context: .
+      target: prod
+    pull_policy: build
+    environment:
+      TRAIGO_PREPARAR: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  nginx:
+    image: traigo-nginx:prod
+    build:
+      context: .
+      target: web
+    pull_policy: build
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8000}:80"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      NGINX_ENVSUBST_FILTER: ^DOMAIN$$
+    volumes:
+      - archivos:/var/www/html/storage/app:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  programador:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    init: true
+    stop_signal: SIGTERM
+    depends_on:
+      app:
+        condition: service_healthy
+
+  respaldo:
+    <<: *app
+    command: ["traigo-respaldo"]
+    init: true
+    stop_signal: SIGTERM
+    environment:
+      TZ: America/La_Paz
+    volumes:
+      - archivos:/var/www/html/storage/app:ro
+      - ./respaldos:/respaldos
+    depends_on:
+      app:
+        condition: service_healthy
+
 volumes:
   base:
   archivos:
-  caddy-datos:
-  caddy-config:

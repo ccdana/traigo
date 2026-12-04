@@ -1,82 +1,55 @@
-# Desarrollo en tu PC, en lugar de Laragon:
-#   docker compose up -d --build
-# Tienda y API: http://localhost:8000 · Correos de prueba: http://localhost:8025
-# Puertos y dirección: TRAIGO_PUERTO, TRAIGO_URL, TRAIGO_PUERTO_BASE,
-# TRAIGO_PUERTO_CORREO.
+# Desarrollo: docker compose up -d --build
+# Toda la configuración y las credenciales se leen del único archivo .env.
 name: traigo-dev
 
-x-entorno: &entorno
-  APP_ENV: local
-  APP_DEBUG: "true"
-  APP_URL: ${TRAIGO_URL:-http://localhost:8000}
-  LOG_CHANNEL: stderr
-  DB_CONNECTION: pgsql
-  DB_URL: ""
-  DB_HOST: db
-  DB_PORT: "5432"
-  DB_DATABASE: traigo
-  DB_USERNAME: traigo
-  DB_PASSWORD: traigo
-  FILESYSTEM_DISK: local
-  SESSION_DRIVER: database
-  CACHE_STORE: database
-  QUEUE_CONNECTION: sync
-  # Los códigos y correos se ven en el buzón de prueba (Mailpit).
-  MAIL_MAILER: smtp
-  MAIL_REGISTRATION_MAILER: ""
-  MAIL_SCHEME: "null"
-  MAIL_HOST: correo
-  MAIL_PORT: "1025"
-  MAIL_USERNAME: "null"
-  MAIL_PASSWORD: "null"
-  # Las imágenes se guardan en tu PC, no en Cloudinary.
-  CLOUDINARY_URL: ""
-  TRAIGO_DEV: "true"
-
-x-codigo: &codigo
-  - .:/var/www/html
-  # Las dependencias del contenedor no se mezclan con las de tu PC.
-  - vendor:/var/www/html/vendor
+x-app: &app
+  image: traigo-backend:dev
+  pull_policy: never
+  env_file: .env
+  environment:
+    TRAIGO_DEV: "true"
+  volumes:
+    - .:/var/www/html
+    - vendor:/var/www/html/vendor
 
 services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Falta DB_DATABASE en .env}
+      POSTGRES_USER: ${DB_USERNAME:?Falta DB_USERNAME en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      TZ: America/La_Paz
+    volumes:
+      - base:/var/lib/postgresql/data
+      - ./docker/postgres/crear-base-pruebas.sql:/docker-entrypoint-initdb.d/crear-base-pruebas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   app:
+    <<: *app
     build:
       context: .
       target: dev
-    image: traigo-backend:dev
     pull_policy: build
-    ports:
-      - "${TRAIGO_PUERTO:-8000}:80"
     environment:
-      <<: *entorno
+      TRAIGO_DEV: "true"
       TRAIGO_PREPARAR: "true"
       TRAIGO_DATOS_PRUEBA: "true"
-    volumes: *codigo
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
       interval: 10s
       timeout: 5s
       retries: 12
-      # La primera vez instala las dependencias: tarda unos minutos.
       start_period: 5m
 
-  programador:
-    image: traigo-backend:dev
-    pull_policy: never
-    command: ["php", "artisan", "schedule:work"]
-    init: true
-    stop_signal: SIGTERM
-    environment: *entorno
-    volumes: *codigo
-    depends_on:
-      app:
-        condition: service_healthy
-
-  # Compila los estilos de la tienda y termina. Tras cambiarlos:
-  #   docker compose run --rm recursos
+  # Compila al iniciar y termina. Tras cambiar estilos: docker compose run --rm recursos
   recursos:
     image: node:22-bookworm-slim
     working_dir: /var/www/html
@@ -89,30 +62,36 @@ services:
       app:
         condition: service_healthy
 
-  db:
-    image: postgres:15-alpine
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "${HTTP_PORT:-8000}:80"
     environment:
-      POSTGRES_DB: traigo
-      POSTGRES_USER: traigo
-      POSTGRES_PASSWORD: traigo
-    ports:
-      # 54320 para no chocar con el PostgreSQL de Laragon.
-      - "${TRAIGO_PUERTO_BASE:-54320}:5432"
+      DOMAIN: ${DOMAIN:-localhost}
+      NGINX_ENVSUBST_FILTER: ^DOMAIN$$
     volumes:
-      - base:/var/lib/postgresql/data
-      - ./docker/postgres/crear-base-pruebas.sql:/docker-entrypoint-initdb.d/crear-base-pruebas.sql:ro
+      - ./docker/nginx/templates/http.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./public:/var/www/html/public:ro
+      - ./storage/app:/var/www/html/storage/app:ro
+    depends_on:
+      recursos:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "traigo", "-d", "traigo"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
-  correo:
-    image: axllent/mailpit:v1.34
-    ports:
-      - "${TRAIGO_PUERTO_CORREO:-8025}:8025"
+  programador:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    init: true
+    stop_signal: SIGTERM
+    depends_on:
+      app:
+        condition: service_healthy
 
-  # Pruebas del backend: docker compose run --rm pruebas
+  # Base separada y sin SMTP real: docker compose run --rm pruebas
   pruebas:
     image: traigo-backend:dev
     pull_policy: never
@@ -120,11 +99,19 @@ services:
     entrypoint: ["docker-php-entrypoint"]
     command: ["php", "artisan", "test"]
     environment:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_URL: ""
       DB_HOST: db
       DB_PORT: "5432"
-      DB_USERNAME: traigo
-      DB_PASSWORD: traigo
-    volumes: *codigo
+      DB_DATABASE: traigo_test
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      MAIL_MAILER: array
+      MAIL_REGISTRATION_MAILER: array
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
     depends_on:
       db:
         condition: service_healthy

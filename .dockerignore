@@ -2,7 +2,6 @@
 .git
 .env
 .env.*
-!.env.example
 
 vendor
 node_modules
@@ -20,6 +19,7 @@ storage/pail
 bootstrap/cache/*.php
 
 respaldos
+docker/nginx/certs
 tests
 .phpunit.cache
 .phpunit.result.cache
