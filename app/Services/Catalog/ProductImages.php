@@ -8,7 +8,6 @@ use App\Services\Media\LocalImageStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Throwable;
 
 /** Las fotos de un producto. La de posición 0 es la principal. */
@@ -39,11 +38,11 @@ class ProductImages
             throw ApiException::invalid('Un producto admite hasta '.self::MAX_PER_PRODUCT.' fotos.');
         }
 
-        $stored = $this->storage->store($file, "productos/{$productId}");
+        $sku = DB::table('products')->where('id_product', $productId)->value('item_code') ?? abort(404);
+        $stored = $this->storage->store($file, "productos/{$productId}", "producto-{$sku}-foto");
 
         try {
             DB::table('product_images')->insert([
-                'id_product_image' => (string) Str::uuid7(),
                 'product_id' => $productId,
                 'public_id' => $stored['public_id'],
                 'url' => $stored['url'],
@@ -59,7 +58,7 @@ class ProductImages
     public function makeMain(string $productId, string $imageId): void
     {
         DB::transaction(function () use ($productId, $imageId) {
-            $ids = $this->of($productId)->pluck('id_product_image');
+            $ids = $this->of($productId)->pluck('id_product_image')->map(fn ($id) => (string) $id);
             abort_unless($ids->contains($imageId), 404);
 
             $ids->reject(fn (string $id) => $id === $imageId)->prepend($imageId)->values()

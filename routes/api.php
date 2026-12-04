@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\StorePaymentQrController;
 use App\Http\Controllers\Api\V1\SubmissionController;
 use App\Http\Controllers\Api\V1\TeamController;
+use App\Support\RecordIds;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -45,23 +46,23 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
         Route::get('team/week', [TeamController::class, 'teamWeek']);
         Route::get('me/week', [TeamController::class, 'myWeek']);
         Route::post('me/kpi-results/{result}/evidence', [SubmissionController::class, 'evidence'])
-            ->whereUuid('result');
+            ->where('result', RecordIds::ROUTE);
         Route::post('me/deliverables/{deliverable}/submission', [SubmissionController::class, 'deliverable'])
             ->middleware('role:systems')
-            ->whereUuid('deliverable');
+            ->where('deliverable', RecordIds::ROUTE);
     });
 
     // Catálogo: todo el equipo, y Jime y Dirección para los precios.
     Route::get('catalog', [CatalogController::class, 'index']);
     Route::get('catalog/categories', [CatalogController::class, 'categories']);
-    Route::get('catalog/{product}', [CatalogController::class, 'show'])->whereUuid('product');
+    Route::get('catalog/{product}', [CatalogController::class, 'show'])->where('product', RecordIds::ROUTE);
 
     // Almacén: despachos, caja del día y stock.
     Route::middleware('role:warehouse')->group(function () {
         Route::controller(DispatchController::class)->prefix('warehouse')->group(function () {
             Route::get('dispatches', 'index');
-            Route::post('orders/{order}/ready', 'ready')->whereUuid('order');
-            Route::post('orders/{order}/delivered', 'delivered')->whereUuid('order');
+            Route::post('orders/{order}/ready', 'ready')->where('order', RecordIds::ROUTE);
+            Route::post('orders/{order}/delivered', 'delivered')->where('order', RecordIds::ROUTE);
         });
         Route::controller(CashController::class)->prefix('cash')->group(function () {
             Route::get('today', 'today');
@@ -85,55 +86,55 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
             Route::get('compliance', [Control\DashboardController::class, 'compliance']);
             Route::get('bonus', [Control\ClosingController::class, 'bonus']);
             Route::get('commissions', [Control\CommissionController::class, 'show']);
-            Route::get('products/{product}', [Control\ProductController::class, 'show'])->whereUuid('product');
+            Route::get('products/{product}', [Control\ProductController::class, 'show'])->where('product', RecordIds::ROUTE);
             Route::get('audit', [Control\HistoryController::class, 'audit']);
             Route::get('reports/{type}', [Control\HistoryController::class, 'report'])
                 ->whereIn('type', ['week', 'cash', 'commissions']);
             Route::get('pending', [Control\DashboardController::class, 'pending']);
             Route::controller(Control\PaymentController::class)->prefix('payments/{payment}')->group(function () {
-                Route::get('', 'show')->whereUuid('payment');
-                Route::post('confirm', 'confirm')->whereUuid('payment');
-                Route::post('reject', 'reject')->whereUuid('payment');
+                Route::get('', 'show')->where('payment', RecordIds::ROUTE);
+                Route::post('confirm', 'confirm')->where('payment', RecordIds::ROUTE);
+                Route::post('reject', 'reject')->where('payment', RecordIds::ROUTE);
             });
             Route::post('products/{product}/price-changes', [Control\ProductController::class, 'propose'])
-                ->whereUuid('product');
+                ->where('product', RecordIds::ROUTE);
             Route::get('system-status', [Control\HistoryController::class, 'status']);
 
             Route::controller(Control\MemberController::class)->prefix('members')->group(function () {
                 Route::get('', 'index');
-                Route::post('{member}/revoke-sessions', 'revoke')->whereUuid('member');
+                Route::post('{member}/revoke-sessions', 'revoke')->where('member', RecordIds::ROUTE);
             });
 
             Route::controller(Control\KpiController::class)->group(function () {
-                Route::get('kpi-results/{result}', 'show')->whereUuid('result');
-                Route::post('kpi-results/{result}/validate', 'approve')->whereUuid('result');
-                Route::post('kpi-results/{result}/observe', 'observe')->whereUuid('result');
-                Route::get('members/{member}/week', 'memberWeek')->whereUuid('member');
+                Route::get('kpi-results/{result}', 'show')->where('result', RecordIds::ROUTE);
+                Route::post('kpi-results/{result}/validate', 'approve')->where('result', RecordIds::ROUTE);
+                Route::post('kpi-results/{result}/observe', 'observe')->where('result', RecordIds::ROUTE);
+                Route::get('members/{member}/week', 'memberWeek')->where('member', RecordIds::ROUTE);
             });
 
             Route::controller(Control\CashClosingController::class)->prefix('cash-closings/{closing}')->group(function () {
-                Route::get('', 'show')->whereUuid('closing');
-                Route::post('validate', 'approve')->whereUuid('closing');
-                Route::post('observe', 'observe')->whereUuid('closing');
+                Route::get('', 'show')->where('closing', RecordIds::ROUTE);
+                Route::post('validate', 'approve')->where('closing', RecordIds::ROUTE);
+                Route::post('observe', 'observe')->where('closing', RecordIds::ROUTE);
             });
 
             Route::controller(Control\DeliverableController::class)->prefix('deliverables')->group(function () {
                 Route::get('', 'index');
-                Route::post('{deliverable}/validate', 'approve')->whereUuid('deliverable');
-                Route::post('{deliverable}/reject', 'reject')->whereUuid('deliverable');
+                Route::post('{deliverable}/validate', 'approve')->where('deliverable', RecordIds::ROUTE);
+                Route::post('{deliverable}/reject', 'reject')->where('deliverable', RecordIds::ROUTE);
             });
 
             Route::controller(Control\OrderController::class)->prefix('orders')->group(function () {
                 Route::get('', 'index');
-                Route::get('{order}', 'show')->whereUuid('order');
-                Route::post('{order}/return', 'returnOrder')->whereUuid('order');
-                Route::post('{order}/duplicate', 'duplicate')->whereUuid('order');
+                Route::get('{order}', 'show')->where('order', RecordIds::ROUTE);
+                Route::post('{order}/return', 'returnOrder')->where('order', RecordIds::ROUTE);
+                Route::post('{order}/duplicate', 'duplicate')->where('order', RecordIds::ROUTE);
             });
 
             Route::controller(Control\ClosingController::class)->group(function () {
                 Route::get('weekly-closing', 'show');
                 Route::post('weekly-closing/{week}/send', 'send')->whereNumber('week');
-                Route::post('bonus/{week}/members/{member}/paid', 'paid')->whereNumber('week')->whereUuid('member');
+                Route::post('bonus/{week}/members/{member}/paid', 'paid')->whereNumber('week')->where('member', RecordIds::ROUTE);
             });
 
             Route::controller(Control\CommissionController::class)->prefix('commissions/{month}')->group(function () {
@@ -143,7 +144,7 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
         });
         Route::controller(AuthorizationController::class)->prefix('management/authorizations')->group(function () {
             // El id es el número de semana, el mes (2026-12) o un UUID.
-            $where = ['type' => 'weekly_bonus|commissions|price_change|promotion', 'id' => '[0-9a-f-]{1,36}'];
+            $where = ['type' => 'weekly_bonus|commissions|price_change|promotion', 'id' => '(?:[0-9]{4}-[0-9]{2}|'.RecordIds::ROUTE.')'];
 
             Route::get('', 'index');
             Route::get('{type}/{id}', 'show')->where($where);
@@ -158,8 +159,8 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
         Route::get('me/commissions', 'commissions');
         Route::get('orders/payment-options', 'paymentOptions');
         Route::post('orders', 'store');
-        Route::get('orders/{order}', 'show')->whereUuid('order');
-        Route::post('orders/{order}/cancel', 'cancel')->whereUuid('order');
-        Route::post('orders/{order}/payment-proof', 'paymentProof')->whereUuid('order');
+        Route::get('orders/{order}', 'show')->where('order', RecordIds::ROUTE);
+        Route::post('orders/{order}/cancel', 'cancel')->where('order', RecordIds::ROUTE);
+        Route::post('orders/{order}/payment-proof', 'paymentProof')->where('order', RecordIds::ROUTE);
     });
 });

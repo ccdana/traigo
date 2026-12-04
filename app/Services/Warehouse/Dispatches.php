@@ -38,7 +38,7 @@ class Dispatches
         $components = OrderUnits::components($orders->flatMap->items);
 
         return $orders->map(fn (Order $order) => [
-            'order_id' => $order->getKey(),
+            'order_id' => (string) $order->getKey(),
             'number' => $order->order_number,
             'customer_name' => $order->customer_name,
             'items_label' => SaleOrder::itemsLabel($order),

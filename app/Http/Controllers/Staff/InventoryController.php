@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Services\Warehouse\RegisterMovement;
 use App\Services\Warehouse\StockCard;
 use App\Services\Warehouse\StockOverview;
+use App\Support\RecordIds;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class InventoryController extends Controller
         $search = is_string($search) ? Str::limit(trim($search), 80, '') : null;
 
         $category = $request->query('categoria');
-        $category = is_string($category) && Str::isUuid($category) ? $category : null;
+        $category = RecordIds::resolve('categories', $category);
 
         $status = $request->query('estado');
         $status = is_string($status) && isset(StockOverview::STATUSES[$status]) ? $status : null;

@@ -49,7 +49,7 @@ class WeeklyClosings
             ],
             'pending_members' => $editable
                 ? self::pendingMembers($week)->map(fn (object $row) => [
-                    'id' => $row->user_id,
+                    'id' => (string) $row->user_id,
                     'name' => $row->name,
                     'pending_reason' => Compliance::pendingReason($row),
                 ])->values()->all()

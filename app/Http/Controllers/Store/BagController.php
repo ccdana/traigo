@@ -37,7 +37,7 @@ class BagController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'product_id' => ['required', 'uuid'],
+            'product_id' => ['required', 'integer', 'min:1'],
             'quantity' => ['required', 'integer', 'min:1', 'max:'.Bag::MAX_QUANTITY],
         ], [], ['quantity' => 'la cantidad']);
 

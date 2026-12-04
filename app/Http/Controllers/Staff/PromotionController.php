@@ -57,7 +57,7 @@ class PromotionController extends Controller
             'starts_at' => ['required', 'date'],
             'ends_at' => ['nullable', 'required_with:calendar_day', 'date', 'after:starts_at'],
             'product_ids' => ['required', 'array', 'min:1', 'max:100'],
-            'product_ids.*' => ['uuid', 'distinct'],
+            'product_ids.*' => ['integer', 'min:1', 'distinct'],
         ], ['product_ids.required' => 'Elige al menos un producto.'], [
             'name' => 'el nombre',
             'discount_type' => 'el tipo de descuento',

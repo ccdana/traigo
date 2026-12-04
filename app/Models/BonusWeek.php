@@ -4,15 +4,12 @@ namespace App\Models;
 
 use App\Exceptions\ApiException;
 use App\Support\Money;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /** Una semana de la campaña. */
 class BonusWeek extends Model
 {
-    use HasUuids;
-
     protected $primaryKey = 'id_bonus_week';
 
     /**

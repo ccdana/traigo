@@ -29,12 +29,12 @@ class InventoryController extends Controller
     public function movement(Request $request, RegisterMovement $movements): JsonResponse
     {
         $data = $request->validate([
-            'product_id' => ['bail', 'required', 'uuid', Rule::exists('products', 'id_product')],
+            'product_id' => ['bail', 'required', 'integer', 'min:1', Rule::exists('products', 'id_product')],
             // Las ventas y devoluciones las registra el sistema.
             'type' => ['required', Rule::in(['initial', 'purchase', 'adjustment_in', 'adjustment_out'])],
             'quantity' => ['required', 'integer', 'between:-100000,100000', 'not_in:0'],
             'note' => ['nullable', 'string', 'max:500'],
-            'inventory_count_id' => ['nullable', 'uuid'],
+            'inventory_count_id' => ['nullable', 'integer', 'min:1'],
         ], self::MESSAGES);
 
         $level = $movements->register($request->user(), $data, ClientKey::require($request));
@@ -52,7 +52,7 @@ class InventoryController extends Controller
         $data = $request->validate([
             'counted_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.today()->toDateString()],
             'items' => ['required', 'array', 'max:1000'],
-            'items.*.product_id' => ['bail', 'required', 'uuid', 'distinct', Rule::exists('products', 'id_product')],
+            'items.*.product_id' => ['bail', 'required', 'integer', 'min:1', 'distinct', Rule::exists('products', 'id_product')],
             'items.*.counted_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
             'note' => ['nullable', 'string', 'max:500'],
         ], self::MESSAGES);

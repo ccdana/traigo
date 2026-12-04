@@ -33,7 +33,7 @@ class Bonuses
             'payable' => Money::format($payable),
             'unpaid' => Money::format($bonus->fund - $payable),
             'members' => $bonus->members->map(fn (array $row) => [
-                'id' => $row['user_id'],
+                'id' => (string) $row['user_id'],
                 'name' => $row['name'],
                 'fund_share_rate' => Numbers::rate($row['share_pct']),
                 'compliance' => $row['result'],

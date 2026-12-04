@@ -40,7 +40,7 @@ class InventoryTest extends CampaignTestCase
         DB::table('inventory')->where('product_id', $product)->delete();
 
         $this->move('8107', 'initial', 10)->assertCreated()->assertJsonPath('data', [
-            'product_id' => $product, 'stock' => 10, 'reserved' => 0, 'available' => 10,
+            'product_id' => (string) $product, 'stock' => 10, 'reserved' => 0, 'available' => 10,
         ]);
         $this->move('8107', 'purchase', 5, ['note' => '  Caja nueva '])->assertCreated()
             ->assertJsonPath('data.stock', 15);
@@ -87,11 +87,11 @@ class InventoryTest extends CampaignTestCase
             ->assertJsonPath('data.counted_on', '2026-12-03')
             ->assertJsonPath('data.items', [
                 [
-                    'product_id' => $this->product('8107')->getKey(), 'item_code' => '8107',
+                    'product_id' => (string) $this->product('8107')->getKey(), 'item_code' => '8107',
                     'name' => 'Tomatodos de Messi', 'system_qty' => 48, 'counted_qty' => 48, 'adjusted' => false,
                 ],
                 [
-                    'product_id' => $this->product('8109')->getKey(), 'item_code' => '8109',
+                    'product_id' => (string) $this->product('8109')->getKey(), 'item_code' => '8109',
                     'name' => 'Tomatodos de Ronaldo', 'system_qty' => 60, 'counted_qty' => 58, 'adjusted' => false,
                 ],
             ])
@@ -167,7 +167,7 @@ class InventoryTest extends CampaignTestCase
             ->assertJsonPath('message', 'Revisa las cantidades contadas.');
         $send(['items' => array_fill(0, 2, ['product_id' => $product, 'counted_qty' => 1])])
             ->assertJsonPath('message', 'Hay un producto repetido en el conteo.');
-        $send(['items' => [['product_id' => (string) Str::uuid(), 'counted_qty' => 1]]])
+        $send(['items' => [['product_id' => PHP_INT_MAX, 'counted_qty' => 1]]])
             ->assertJsonPath('message', 'Un producto del conteo ya no está en el catálogo.');
         $this->api('ISA-03')->postJson('/api/v1/inventory/counts', ['counted_on' => '2026-12-03', 'items' => [
             ['product_id' => $product, 'counted_qty' => 1],

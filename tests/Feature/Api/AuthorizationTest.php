@@ -254,11 +254,10 @@ class AuthorizationTest extends ControlTestCase
     public function una_promocion_solo_se_aprueba_si_no_baja_del_precio_por_mayor(): void
     {
         $promotion = function (int $percent, string $name): string {
-            $id = (string) Str::uuid7();
-            DB::table('promotions')->insert([
-                'id_promotion' => $id, 'name' => $name, 'discount_type' => 'percentage', 'discount_value' => $percent,
+            $id = (string) DB::table('promotions')->insertGetId([
+                'name' => $name, 'discount_type' => 'percentage', 'discount_value' => $percent,
                 'calendar_day' => $percent === 5 ? 1 : 2, 'starts_at' => '2026-12-01', 'ends_at' => '2026-12-02',
-            ]);
+            ], 'id_promotion');
             DB::table('promotion_products')->insert([
                 'promotion_id' => $id, 'product_id' => $this->product('8107')->getKey(),
             ]);
@@ -267,13 +266,18 @@ class AuthorizationTest extends ControlTestCase
         };
         $fine = $promotion(5, 'Puerta 1');
         $deep = $promotion(20, 'Puerta 2');
+        $formerId = (string) Str::uuid();
+        DB::table('legacy_internal_identifiers')->insert([
+            'relation_name' => 'promotions', 'legacy_uuid' => $formerId, 'internal_id' => $fine,
+        ]);
 
-        $this->management("promotion/{$fine}")
+        $this->management("promotion/{$formerId}")
+            ->assertJsonPath('data.id', $fine)
             ->assertJsonPath('data.requested_by', 'Tienda web')
             ->assertJsonPath('data.changes.0.after', '5 %')
             ->assertJsonPath('data.changes.2.after', 'desde el 1 dic hasta el 2 dic')
             ->assertJsonPath('data.can_approve', true);
-        $this->decide("promotion/{$fine}/approve")->assertNoContent();
+        $this->decide("promotion/{$formerId}/approve")->assertNoContent();
         $this->assertDatabaseHas('promotions', ['id_promotion' => $fine, 'status' => 'approved']);
 
         $this->management("promotion/{$deep}")

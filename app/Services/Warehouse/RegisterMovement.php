@@ -115,7 +115,7 @@ class RegisterMovement
         $row = DB::table('inventory')->where('product_id', $productId)->first();
 
         return [
-            'product_id' => $productId,
+            'product_id' => (string) $productId,
             'stock' => $row->stock,
             'reserved' => $row->reserved,
             'available' => $row->available,

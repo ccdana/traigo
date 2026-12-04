@@ -7,7 +7,6 @@ use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Almacén envía la caja de un día a Jime: lo que dicen los pedidos contra lo
@@ -95,10 +94,7 @@ class SendClosing
             return $closingId;
         }
 
-        $closingId = (string) Str::uuid7();
-        DB::table('cash_closings')->insert(['id_cash_closing' => $closingId, 'business_date' => $date, ...$values]);
-
-        return $closingId;
+        return DB::table('cash_closings')->insertGetId(['business_date' => $date, ...$values], 'id_cash_closing');
     }
 
     /** @param  list<array{method: string, orders_count: int, expected: int, counted: int}>  $lines */

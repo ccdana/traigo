@@ -31,7 +31,7 @@ class SubmitEvidence
                 // El mismo envío repetido (si se perdió la respuesta guardada).
                 $previous = KpiEvidence::query()->where('client_uuid', $clientUuid)->first();
                 if ($previous) {
-                    return $previous->kpi_weekly_result_id === $resultId
+                    return $previous->kpi_weekly_result_id === (int) $resultId
                         ? $previous
                         : throw ApiException::conflict('idempotency_conflict', 'Esa clave ya se usó para otro envío.');
                 }
@@ -40,7 +40,7 @@ class SubmitEvidence
 
                 $content = match ($data['kind']) {
                     'photo' => [
-                        'url' => $stored = PrivateFiles::put($file, "evidencias/{$resultId}", 'evidencia'),
+                        'url' => $stored = PrivateFiles::put($file, "evidencias/{$resultId}", "evidencia-indicador-{$resultId}"),
                         'public_id' => $stored,
                     ],
                     'link' => ['url' => WebLinks::require($data['url'])],

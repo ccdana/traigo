@@ -5,6 +5,7 @@ namespace App\Services\Control;
 use App\Support\Dates;
 use App\Support\Money;
 use App\Support\Numbers;
+use App\Support\RecordIds;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -220,7 +221,7 @@ final class AuditHistory
             'sent' => "Envió el cierre de la semana {$week} a Dirección",
             'returned' => "Devolvió el cierre de la semana {$week} a Jime: {$new['return_reason']}",
             'authorized' => "Autorizó el bono de la semana {$week} (".Money::display(
-                DB::table('weekly_member_results')->where('week_id', $new['week_id'])->pluck('amount_bs')
+                    DB::table('weekly_member_results')->where('week_id', RecordIds::resolve('bonus_weeks', $new['week_id']))->pluck('amount_bs')
                     ->sum(fn (string $amount) => Money::toCents($amount)),
             ).')',
             'paid' => "Quedó pagado el bono de la semana {$week}",
@@ -275,7 +276,10 @@ final class AuditHistory
         $filled = (int) DB::selectOne(
             "select count(distinct coalesce(c.new_values->>'order_id', c.new_values->>'order_adjustment_id', i.order_id::text)) as total
              from audit_logs a join audit_logs c on c.created_at = a.created_at and c.xmin = a.xmin
+             left join legacy_internal_identifiers legacy on legacy.relation_name = 'order_items'
+                 and legacy.legacy_uuid::text = c.new_values->>'order_item_id'
              left join order_items i on i.id_order_item::text = c.new_values->>'order_item_id'
+                 or i.id_order_item = legacy.internal_id
              where a.id_audit_log = ? and c.entity_type = 'commissions' and c.action = 'update'
                and c.old_values->>'rate_pct' is null and c.new_values->>'rate_pct' is not null",
             [$log->id_audit_log],
@@ -358,7 +362,7 @@ final class AuditHistory
             $row = DB::table('v_kpi_results as r')
                 ->join('kpi_indicators as i', 'i.id_kpi_indicator', '=', 'r.indicator_id')
                 ->join('users as u', 'u.id_user', '=', 'r.user_id')
-                ->where('r.id_kpi_weekly_result', $resultId)
+                ->where('r.id_kpi_weekly_result', RecordIds::resolve('kpi_weekly_results', $resultId))
                 ->first(['i.name', 'u.name as member']);
 
             return $row === null ? 'un indicador' : "«{$row->name}» de {$row->member}";
@@ -372,22 +376,22 @@ final class AuditHistory
 
     private function orderNumber(?string $id): string
     {
-        return $this->remember("o:{$id}", fn () => DB::table('orders')->where('id_order', $id)->value('order_number') ?? 'un pedido');
+        return $this->remember("o:{$id}", fn () => DB::table('orders')->where('id_order', RecordIds::resolve('orders', $id))->value('order_number') ?? 'un pedido');
     }
 
     private function userName(string $id): string
     {
-        return $this->remember("u:{$id}", fn () => DB::table('users')->where('id_user', $id)->value('name') ?? 'alguien');
+        return $this->remember("u:{$id}", fn () => DB::table('users')->where('id_user', RecordIds::resolve('users', $id))->value('name') ?? 'alguien');
     }
 
     private function productName(string $id): string
     {
-        return $this->remember("p:{$id}", fn () => DB::table('products')->where('id_product', $id)->value('name') ?? 'un producto');
+        return $this->remember("p:{$id}", fn () => DB::table('products')->where('id_product', RecordIds::resolve('products', $id))->value('name') ?? 'un producto');
     }
 
     private function weekLabel(string $id): string
     {
-        return $this->remember("w:{$id}", fn () => DB::table('bonus_weeks')->where('id_bonus_week', $id)->value('label') ?? '');
+        return $this->remember("w:{$id}", fn () => DB::table('bonus_weeks')->where('id_bonus_week', RecordIds::resolve('bonus_weeks', $id))->value('label') ?? '');
     }
 
     private function remember(string $key, callable $find): string

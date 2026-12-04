@@ -3,6 +3,7 @@
 namespace App\Services\Media;
 
 use App\Exceptions\ApiException;
+use App\Support\ImageFilename;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -37,11 +38,15 @@ class CloudinaryImageStorage implements ImageStorage
         $this->secret = $parts['pass'];
     }
 
-    public function store(UploadedFile $file, string $folder): array
+    public function store(UploadedFile $file, string $folder, string $label): array
     {
         $response = Http::timeout(30)
             ->attach('file', file_get_contents($file->getRealPath()), $file->hashName())
-            ->post($this->endpoint('upload'), $this->signed(['folder' => self::ROOT."/{$folder}"]));
+            ->post($this->endpoint('upload'), $this->signed([
+                'folder' => self::ROOT."/{$folder}",
+                'public_id' => ImageFilename::stem($label),
+                'overwrite' => 'false',
+            ]));
 
         $this->ensureOk($response, 'No pudimos subir la imagen a Cloudinary. Intenta de nuevo.');
 

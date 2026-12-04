@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Support\FileLinks;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,8 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class SystemDeliverable extends Model
 {
-    use HasUuids;
-
     protected $primaryKey = 'id_system_deliverable';
 
     /**
@@ -62,12 +59,12 @@ class SystemDeliverable extends Model
     public function toApi(): array
     {
         return [
-            'id' => $this->getKey(),
+            'id' => (string) $this->getKey(),
             'title' => $this->title,
             'acceptance_test' => $this->acceptance_test,
             'due_on' => $this->due_on->toDateString(),
             'status' => $this->apiStatus(),
-            'member_id' => $this->user_id,
+            'member_id' => (string) $this->user_id,
             'member_name' => $this->member->name,
             'delivered_on' => $this->delivered_on?->toDateString(),
             'evidence_url' => FileLinks::temporary($this->evidence_url),

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Product;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 
 class CatalogTest extends SalesTestCase
@@ -33,7 +35,7 @@ class CatalogTest extends SalesTestCase
             ->json('data.0');
 
         $this->assertSame([
-            'id' => $this->product('8107')->getKey(),
+            'id' => (string) $this->product('8107')->getKey(),
             'item_code' => '8107',
             'name' => 'Tomatodos de Messi',
             'category' => 'Tomatodos',
@@ -57,6 +59,23 @@ class CatalogTest extends SalesTestCase
 
         // Los comodines de SQL se buscan como texto.
         $this->api('ALI-04')->getJson('/api/v1/catalog?search=%25')->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
+    public function entrega_ids_decimales_y_resuelve_referencias_anteriores(): void
+    {
+        $product = $this->product('8107');
+        $legacyProduct = (string) Str::uuid();
+        $legacyCategory = (string) Str::uuid();
+        DB::table('legacy_internal_identifiers')->insert([
+            ['relation_name' => 'products', 'legacy_uuid' => $legacyProduct, 'internal_id' => $product->getKey()],
+            ['relation_name' => 'categories', 'legacy_uuid' => $legacyCategory, 'internal_id' => $product->category_id],
+        ]);
+
+        $this->api('ALI-04')->getJson("/api/v1/catalog/{$legacyProduct}")
+            ->assertOk()->assertJsonPath('data.id', (string) $product->getKey());
+        $this->api('ALI-04')->getJson("/api/v1/catalog?category={$legacyCategory}&search=8107")
+            ->assertOk()->assertJsonPath('data.0.id', (string) $product->getKey());
     }
 
     #[Test]

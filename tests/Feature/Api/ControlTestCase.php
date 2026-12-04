@@ -16,11 +16,10 @@ abstract class ControlTestCase extends CampaignTestCase
     /** Un cobro confirmado grande de la web, para llegar a un escalón. */
     protected function webPayment(string $amount, string $received = '2026-12-03 11:00:00'): string
     {
-        $id = (string) Str::uuid7();
-        DB::table('orders')->insert([
-            'id_order' => $id, 'origin' => 'web', 'status' => 'delivered', 'customer_name' => 'Mayorista web',
+        $id = (string) DB::table('orders')->insertGetId([
+            'origin' => 'web', 'status' => 'delivered', 'customer_name' => 'Mayorista web',
             'paid_at' => $received, 'created_at' => $received,
-        ]);
+        ], 'id_order');
         DB::table('payments')->insert([
             'order_id' => $id, 'method' => 'transfer', 'status' => 'confirmed', 'amount_bs' => $amount,
             'proof_url' => 'comprobantes/web.jpg', 'submitted_at' => $received, 'reviewed_at' => $received,

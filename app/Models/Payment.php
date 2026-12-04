@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
@@ -14,8 +13,6 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class Payment extends Model
 {
-    use HasUuids;
-
     protected $primaryKey = 'id_payment';
 
     /**

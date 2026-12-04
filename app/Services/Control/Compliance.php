@@ -42,7 +42,7 @@ final class Compliance
     public static function of(BonusWeek $week): array
     {
         return self::members($week)->map(fn (object $row) => [
-            'id' => $row->user_id,
+            'id' => (string) $row->user_id,
             'name' => $row->name,
             'title' => $row->title,
             'score_percent' => $row->score_pct === null ? null : Numbers::floorPercent($row->score_pct),

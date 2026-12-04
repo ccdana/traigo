@@ -201,6 +201,8 @@ class StaffAdminTest extends WebTestCase
         $this->assertCount(2, Storage::disk('public')->allFiles());
 
         [$first, $second] = DB::table('product_images')->orderBy('position')->get()->all();
+        $this->assertGreaterThan($first->id_product_image, $second->id_product_image);
+        $this->assertMatchesRegularExpression('~/producto-8107-foto-\d{8}-\d{6}-[a-f0-9]{12}\.jpg$~', $first->public_id);
         $this->patch("{$url}/{$second->id_product_image}");
         $this->assertSame($second->id_product_image, DB::table('product_images')->orderBy('position')->value('id_product_image'));
         $this->get('/producto/'.$this->product()->slug)->assertSee($second->url, false);
@@ -229,6 +231,8 @@ class StaffAdminTest extends WebTestCase
         $this->delete("{$url}/{$image->id_product_image}");
 
         Http::assertSentCount(2);
+        Http::assertSent(fn (HttpRequest $request) => str_ends_with($request->url(), '/upload')
+            && str_contains($request->body(), 'producto-8107-foto-'));
         // El secreto firma, pero nunca viaja.
         Http::assertNotSent(fn (HttpRequest $request) => str_contains($request->body(), 'secreto456'));
         $this->assertCount(0, Storage::disk('public')->allFiles());

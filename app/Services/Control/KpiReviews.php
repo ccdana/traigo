@@ -26,7 +26,7 @@ class KpiReviews
 
         return [
             'result_id' => $resultId,
-            'member' => ['id' => $member->getKey(), 'name' => $member->name],
+            'member' => ['id' => (string) $member->getKey(), 'name' => $member->name],
             'week_label' => $week->label,
             'indicator' => collect($indicator)->except('evidence')->all(),
             'evidence' => $indicator['evidence'],

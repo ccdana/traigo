@@ -24,7 +24,7 @@ final class SaleOrder
     public static function summary(Order $order): array
     {
         return [
-            'id' => $order->getKey(),
+            'id' => (string) $order->getKey(),
             'number' => $order->order_number,
             'created_at' => Dates::toApi($order->created_at),
             'customer_name' => $order->customer_name,
@@ -60,7 +60,7 @@ final class SaleOrder
                 'cost' => Money::fromDatabase($order->shipping_bs ?? '0'),
             ],
             'lines' => $order->items->map(fn (OrderItem $item) => [
-                'product_id' => $item->product_id,
+                'product_id' => $item->product_id === null ? null : (string) $item->product_id,
                 'item_code' => $item->item_code,
                 'name' => $item->product_name,
                 // La categoría y la foto son las de hoy (solo para mostrar).

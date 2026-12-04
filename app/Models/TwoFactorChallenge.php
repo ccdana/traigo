@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,8 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['code_hash'])]
 class TwoFactorChallenge extends Model
 {
-    use HasUuids;
-
     protected $primaryKey = 'id_two_factor_challenge';
 
     public const UPDATED_AT = null;

@@ -70,7 +70,7 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'traigo-users',
             'model' => env('AUTH_MODEL', User::class),
         ],
 

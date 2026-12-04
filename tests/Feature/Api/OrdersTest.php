@@ -28,7 +28,7 @@ class OrdersTest extends SalesTestCase
         $alison = $this->member('ALI-04');
         $order = Order::query()->sole();
         $response
-            ->assertJsonPath('data.id', $order->getKey())
+            ->assertJsonPath('data.id', (string) $order->getKey())
             ->assertJsonPath('data.number', $order->fresh()->order_number)
             ->assertJsonPath('data.status', 'pending_payment')
             ->assertJsonPath('data.items_label', 'Tomatodos de Messi × 2')
@@ -44,7 +44,7 @@ class OrdersTest extends SalesTestCase
                 'cost' => '0.00',
             ])
             ->assertJsonPath('data.lines.0', [
-                'product_id' => $this->product('8107')->getKey(),
+                'product_id' => (string) $this->product('8107')->getKey(),
                 'item_code' => '8107',
                 'name' => 'Tomatodos de Messi',
                 'category' => 'Tomatodos',

@@ -11,7 +11,7 @@ use Illuminate\Http\UploadedFile;
 interface ImageStorage
 {
     /** @return array{public_id: string, url: string} `url` es una dirección completa */
-    public function store(UploadedFile $file, string $folder): array;
+    public function store(UploadedFile $file, string $folder, string $label): array;
 
     public function delete(string $publicId): void;
 

@@ -34,15 +34,12 @@ class PromotionEditor
                 throw ApiException::conflict('door_taken', "La puerta {$data['calendar_day']} ya tiene una oferta.");
             }
 
-            $id = (string) Str::uuid7();
-
-            DB::table('promotions')->insert([
+            $id = DB::table('promotions')->insertGetId([
                 ...$data,
-                'id_promotion' => $id,
                 'name' => Str::squish($data['name']),
                 'status' => 'pending',
                 'created_by' => $jime->getKey(),
-            ]);
+            ], 'id_promotion');
             DB::table('promotion_products')->insert(array_map(
                 fn (string $productId) => ['promotion_id' => $id, 'product_id' => $productId],
                 $productIds,

@@ -22,7 +22,7 @@ final class ControlSummary
             'collected' => Money::fromDatabase($bonus->collected),
             'pending' => PendingInbox::counts(),
             'members' => Compliance::members($week)->map(fn (object $row) => [
-                'id' => $row->user_id,
+                'id' => (string) $row->user_id,
                 'name' => $row->name,
                 'score_percent' => Numbers::floorPercent($row->partial_score_pct),
                 'minimum_percent' => Numbers::floorPercent($row->min_kpi_pct),

@@ -5,7 +5,6 @@ namespace App\Services\Warehouse;
 use App\Models\User;
 use App\Services\Sales\Stock;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Conteos físicos contra el sistema (KPI «Exactitud del inventario»). Guardan
@@ -37,15 +36,12 @@ class InventoryCounts
         $id = DB::transaction(function () use ($warehouse, $countedOn, $items, $note): string {
             // Bloqueado para que una entrega a la vez no cambie la foto.
             $inventory = Stock::lock(array_column($items, 'product_id'));
-            $id = (string) Str::uuid7();
-
-            DB::table('inventory_counts')->insert([
-                'id_inventory_count' => $id,
+            $id = DB::table('inventory_counts')->insertGetId([
                 'counted_on' => $countedOn,
                 'counted_by' => $warehouse->getKey(),
                 'note' => filled($note) ? trim($note) : null,
                 'closed_at' => now(),
-            ]);
+            ], 'id_inventory_count');
             DB::table('inventory_count_items')->insert(array_map(fn (array $item) => [
                 'inventory_count_id' => $id,
                 'product_id' => $item['product_id'],
@@ -87,10 +83,10 @@ class InventoryCounts
             ->mapWithKeys(fn (object $row) => ["{$row->inventory_count_id}/{$row->product_id}" => true]);
 
         return array_map(fn (string $id) => [
-            'id' => $id,
+            'id' => (string) $id,
             'counted_on' => $counts->get($id)->counted_on,
             'items' => $items->get($id, collect())->map(fn (object $item) => [
-                'product_id' => $item->product_id,
+                'product_id' => (string) $item->product_id,
                 'item_code' => $item->item_code,
                 'name' => $item->name,
                 'system_qty' => $item->system_qty,

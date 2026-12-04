@@ -3,6 +3,7 @@
 namespace App\Services\Media;
 
 use App\Exceptions\ApiException;
+use App\Support\ImageFilename;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,10 +16,9 @@ class LocalImageStorage implements ImageStorage
 {
     private const PREFIX = 'local:';
 
-    public function store(UploadedFile $file, string $folder): array
+    public function store(UploadedFile $file, string $folder, string $label): array
     {
-        $extension = $file->guessExtension() === 'jpeg' ? 'jpg' : $file->guessExtension();
-        $path = Storage::disk('public')->putFileAs($folder, $file, Str::lower(Str::random(24)).".{$extension}");
+        $path = Storage::disk('public')->putFileAs($folder, $file, ImageFilename::withExtension($file, $label));
 
         if ($path === false) {
             throw new ApiException(500, 'No pudimos guardar la imagen. Intenta de nuevo.');

@@ -15,9 +15,11 @@ class StorePaymentQrController extends Controller
         return $this->respond($settings->paymentQrUrl());
     }
 
-    public function store(Request $request, PaymentQr $qr): JsonResponse
+    public function store(Request $request, PaymentQr $qr, StoreSettings $settings): JsonResponse
     {
-        return $this->respond($qr->upload($request));
+        $qr->upload($request);
+
+        return $this->show($settings);
     }
 
     public function destroy(Request $request, PaymentQr $qr): JsonResponse

@@ -29,7 +29,7 @@ class NewSaleRequest extends FormRequest
             'delivery.promised_at' => ['required', 'date'],
             'payment_method' => ['required', Rule::in(['qr', 'cash'])],
             'lines' => ['required', 'array', 'min:1', 'max:100'],
-            'lines.*.product_id' => ['required', 'uuid', 'distinct'],
+            'lines.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'expected_total' => ['required', 'string', 'regex:'.Money::PATTERN],
         ];

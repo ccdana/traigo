@@ -100,8 +100,8 @@ class WeeklyClosingTest extends ControlTestCase
         $this->deliverAll('SIS-06');
 
         $this->control('weekly-closing')->assertJsonPath('data.pending_members', [
-            ['id' => $this->member('KIM-05')->getKey(), 'name' => 'Kim', 'pending_reason' => 'Faltan 6 valores reales'],
-            ['id' => $this->member('SIS-07')->getKey(), 'name' => 'Brandon', 'pending_reason' => '0 de 4 entregas validadas'],
+            ['id' => (string) $this->member('KIM-05')->getKey(), 'name' => 'Kim', 'pending_reason' => 'Faltan 6 valores reales'],
+            ['id' => (string) $this->member('SIS-07')->getKey(), 'name' => 'Brandon', 'pending_reason' => '0 de 4 entregas validadas'],
         ]);
         $this->sendWeek()
             ->assertConflict()
@@ -156,7 +156,7 @@ class WeeklyClosingTest extends ControlTestCase
             ->assertJsonPath('data.payable', '1350.00')
             ->assertJsonPath('data.unpaid', '150.00')
             ->assertJsonPath('data.members.0', [
-                'id' => $this->member('AIL-02')->getKey(), 'name' => 'Ailén', 'fund_share_rate' => '0.20',
+                'id' => (string) $this->member('AIL-02')->getKey(), 'name' => 'Ailén', 'fund_share_rate' => '0.20',
                 'compliance' => 'passes', 'share_amount' => '300.00', 'amount' => '300.00',
                 'paid_at' => null, 'closed_reason' => null,
             ])

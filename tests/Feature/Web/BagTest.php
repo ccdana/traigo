@@ -4,7 +4,6 @@ namespace Tests\Feature\Web;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -64,7 +63,7 @@ class BagTest extends WebTestCase
     public function un_agotado_o_un_producto_inventado_no_entra(): void
     {
         $this->add($this->product()->getKey(), 1)->assertSessionHasErrors('quantity');
-        $this->add((string) Str::uuid(), 1)->assertSessionHasErrors('quantity');
+        $this->add((string) PHP_INT_MAX, 1)->assertSessionHasErrors('quantity');
         $this->add('no-es-un-id', 1)->assertSessionHasErrors('product_id');
         $this->add($this->product()->getKey(), 0)->assertSessionHasErrors('quantity');
 

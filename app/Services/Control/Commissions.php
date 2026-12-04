@@ -249,7 +249,7 @@ class Commissions
     private static function row(object $seller, Collection $rows): array
     {
         return [
-            'id' => $seller->id_user,
+            'id' => (string) $seller->id_user,
             'name' => $seller->name,
             'amount' => $rows->contains(fn (object $row) => $row->amount_bs === null) ? null : self::sum($rows),
             'paid_sales' => $rows->where('kind', 'sale')->unique('order_id')->count(),

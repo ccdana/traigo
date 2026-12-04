@@ -21,7 +21,7 @@ class MemberController extends Controller
             ->orderBy('p.sort_order')
             ->get('users.*')
             ->map(fn (User $user) => [
-                'id' => $user->getKey(),
+                'id' => (string) $user->getKey(),
                 'code' => $user->code,
                 'name' => $user->name,
                 'title' => $user->title,

@@ -28,14 +28,15 @@ use App\Http\Controllers\Store\PaymentQrController;
 use App\Http\Controllers\Store\ProductController;
 use App\Http\Controllers\Store\WholesaleController;
 use App\Services\Store\StoreSettings;
+use App\Support\RecordIds;
 use Illuminate\Support\Facades\Route;
 
 Route::name('store.')->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::get('categoria/{slug}', CategoryController::class)->name('category');
     Route::get('producto/{slug}', ProductController::class)->name('product');
-    Route::get('qr-de-pago/{image}', PaymentQrController::class)
-        ->where('image', StoreSettings::PAYMENT_QR_FILENAME)->name('payment-qr');
+    Route::get('qr-de-pago/{filename}', PaymentQrController::class)
+        ->where('filename', StoreSettings::PAYMENT_QR_FILENAME)->name('payment-qr');
 
     Route::middleware('guest:customer')->group(function () {
         Route::controller(RegisterController::class)->prefix('registro')->name('register.')->group(function () {
@@ -91,8 +92,8 @@ Route::name('store.')->group(function () {
     Route::controller(BagController::class)->prefix('carrito')->name('bag.')->group(function () {
         Route::get('', 'show')->middleware(['auth:customer', 'customer.account', 'auth.session'])->name('show');
         Route::post('', 'store')->name('store');
-        Route::patch('{product}', 'update')->name('update')->whereUuid('product');
-        Route::delete('{product}', 'destroy')->name('destroy')->whereUuid('product');
+        Route::patch('{product}', 'update')->name('update')->where('product', RecordIds::ROUTE);
+        Route::delete('{product}', 'destroy')->name('destroy')->where('product', RecordIds::ROUTE);
     });
 });
 
@@ -114,14 +115,14 @@ Route::prefix('equipo')->name('staff.')->group(function () {
                 Route::get('', 'index')->name('index');
                 Route::get('nuevo', 'create')->name('create');
                 Route::post('', 'store')->name('store');
-                Route::get('{product}', 'edit')->name('edit')->whereUuid('product');
-                Route::patch('{product}', 'update')->name('update')->whereUuid('product');
-                Route::patch('{product}/venta', 'sale')->name('sale')->whereUuid('product');
-                Route::post('{product}/precios', 'proposePrice')->name('prices')->middleware('role:control')->whereUuid('product');
+                Route::get('{product}', 'edit')->name('edit')->where('product', RecordIds::ROUTE);
+                Route::patch('{product}', 'update')->name('update')->where('product', RecordIds::ROUTE);
+                Route::patch('{product}/venta', 'sale')->name('sale')->where('product', RecordIds::ROUTE);
+                Route::post('{product}/precios', 'proposePrice')->name('prices')->middleware('role:control')->where('product', RecordIds::ROUTE);
             });
 
             Route::controller(ProductImageController::class)->prefix('productos/{product}/fotos')->name('products.images.')
-                ->whereUuid(['product', 'image'])->group(function () {
+                ->where(['product' => RecordIds::ROUTE, 'image' => RecordIds::ROUTE])->group(function () {
                     Route::post('', 'store')->name('store');
                     Route::patch('{image}', 'main')->name('main');
                     Route::delete('{image}', 'destroy')->name('destroy');
@@ -129,7 +130,7 @@ Route::prefix('equipo')->name('staff.')->group(function () {
 
             Route::controller(PromotionController::class)->prefix('ofertas')->name('promotions.')->group(function () {
                 Route::get('', 'index')->name('index');
-                Route::patch('{promotion}/retirar', 'withdraw')->name('withdraw')->whereUuid('promotion');
+                Route::patch('{promotion}/retirar', 'withdraw')->name('withdraw')->where('promotion', RecordIds::ROUTE);
                 Route::middleware('role:control')->group(function () {
                     Route::get('nueva', 'create')->name('create');
                     Route::post('', 'store')->name('store');
@@ -146,7 +147,7 @@ Route::prefix('equipo')->name('staff.')->group(function () {
 
         Route::middleware('role:management')->controller(AuthorizationController::class)
             ->prefix('autorizaciones')->name('authorizations.')->group(function () {
-                $where = ['type' => AuthorizationController::TYPES, 'id' => '[0-9a-f-]{36}'];
+                $where = ['type' => AuthorizationController::TYPES, 'id' => RecordIds::ROUTE];
 
                 Route::get('', 'index')->name('index');
                 Route::get('{type}/{id}', 'show')->name('show')->where($where);
@@ -156,13 +157,13 @@ Route::prefix('equipo')->name('staff.')->group(function () {
 
         Route::controller(QuoteController::class)->prefix('cotizaciones')->name('quotes.')->group(function () {
             Route::get('', 'index')->name('index');
-            Route::patch('{quote}', 'update')->name('update')->whereUuid('quote');
+            Route::patch('{quote}', 'update')->name('update')->where('quote', RecordIds::ROUTE);
         });
 
         Route::controller(InventoryController::class)->prefix('inventario')->name('inventory.')->group(function () {
             Route::get('', 'index')->name('index');
-            Route::get('{product}', 'show')->name('show')->whereUuid('product');
-            Route::post('{product}/movimientos', 'storeMovement')->name('movements.store')->whereUuid('product');
+            Route::get('{product}', 'show')->name('show')->where('product', RecordIds::ROUTE);
+            Route::post('{product}/movimientos', 'storeMovement')->name('movements.store')->where('product', RecordIds::ROUTE);
         });
     });
 });

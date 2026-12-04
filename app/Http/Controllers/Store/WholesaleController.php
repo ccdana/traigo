@@ -27,7 +27,6 @@ class WholesaleController extends Controller
         // A un robot se le responde igual, pero no se guarda nada.
         if (! $request->isSpam()) {
             DB::table('quote_requests')->insert([
-                'id_quote_request' => (string) Str::uuid7(),
                 'name' => Str::squish($request->validated('name')),
                 'phone' => WebPhone::format(Str::squish($request->validated('phone')), $request->input('phone_country')),
                 'message' => trim($request->validated('message')),

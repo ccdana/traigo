@@ -21,7 +21,7 @@ final class CatalogProduct
         $seesCommission = $viewer->role->canSell() || $viewer->role->requiresSecondStep();
 
         return [
-            'id' => $product->getKey(),
+            'id' => (string) $product->getKey(),
             'item_code' => $product->item_code,
             'name' => $product->name,
             'category' => $product->category_name ?? 'Sin categoría',

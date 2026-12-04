@@ -54,7 +54,7 @@ class TwoFactor
             throw new ApiException(503, 'No pudimos enviarte el código. Intenta de nuevo en un momento.');
         }
 
-        return $challenge;
+        return $challenge->refresh();
     }
 
     /** El usuario del código correcto. */
@@ -127,7 +127,7 @@ class TwoFactor
     private function locked(string $challengeId): ?TwoFactorChallenge
     {
         return Str::isUuid($challengeId)
-            ? TwoFactorChallenge::query()->lockForUpdate()->find($challengeId)
+            ? TwoFactorChallenge::query()->where('public_token', $challengeId)->lockForUpdate()->first()
             : null;
     }
 

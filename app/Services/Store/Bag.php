@@ -2,6 +2,7 @@
 
 namespace App\Services\Store;
 
+use App\Support\RecordIds;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Collection;
 
@@ -23,10 +24,22 @@ final class Bag
         private readonly StoreCatalog $catalog,
     ) {}
 
-    /** @return array<string, int> cantidad por producto */
+    /** @return array<int, int> cantidad por producto */
     public function items(): array
     {
-        return $this->session->get(self::KEY, []);
+        $saved = $this->session->get(self::KEY, []);
+        $items = [];
+        foreach ($saved as $key => $quantity) {
+            $id = RecordIds::resolve('products', $key);
+            if ($id !== null) {
+                $items[$id] = min(self::MAX_QUANTITY, ($items[$id] ?? 0) + $quantity);
+            }
+        }
+        if ($items !== $saved) {
+            $this->session->put(self::KEY, $items);
+        }
+
+        return $items;
     }
 
     /** Cuántos productos distintos hay (lo que muestra el encabezado). */

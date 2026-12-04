@@ -10,7 +10,7 @@ final class PaymentQr
 {
     public function __construct(private readonly ImageStorage $storage, private readonly SettingsEditor $settings) {}
 
-    public function upload(Request $request): string
+    public function upload(Request $request): void
     {
         $request->validate(
             ['qr' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
@@ -19,10 +19,8 @@ final class PaymentQr
         );
 
         // Se conserva cada imagen publicada para el historial.
-        $url = $this->storage->store($request->file('qr'), 'qr')['url'];
+        $url = $this->storage->store($request->file('qr'), 'qr', 'qr-cobros-traigo')['url'];
         $this->settings->save($request->user(), ['payment_qr_url' => $url]);
-
-        return $url;
     }
 
     public function remove(User $actor): void

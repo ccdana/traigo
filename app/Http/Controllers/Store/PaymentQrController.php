@@ -8,10 +8,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentQrController extends Controller
 {
-    public function __invoke(string $image): StreamedResponse
+    public function __invoke(string $filename): StreamedResponse
     {
         $disk = Storage::disk('public');
-        $path = 'qr/'.$image;
+        $path = 'qr/'.$filename;
 
         abort_unless($disk->exists($path), 404);
 

@@ -9,7 +9,6 @@ use App\Support\Money;
 use App\Support\Numbers;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Precios autorizados. Jime propone solo lo que cambia; vale cuando Dirección
@@ -42,13 +41,13 @@ class PriceChanges
             ->first(['r.*', 'u.name as requested_by_name']);
 
         return [
-            'product_id' => $product->id_product,
+            'product_id' => (string) $product->id_product,
             'item_code' => $product->item_code,
             'name' => $product->name,
             'category' => $product->category ?? 'Sin categoría',
             'current' => self::values($product),
             'pending_change' => $pending === null ? null : [
-                'id' => $pending->id_price_change_request,
+                'id' => (string) $pending->id_price_change_request,
                 'proposed' => array_filter(self::values($pending), fn ($value) => $value !== null),
                 'requested_by' => $pending->requested_by_name,
                 'requested_at' => Dates::toApi($pending->requested_at),
@@ -79,7 +78,6 @@ class PriceChanges
             }
 
             DB::table('price_change_requests')->insert([
-                'id_price_change_request' => (string) Str::uuid7(),
                 'product_id' => $productId,
                 'status' => 'pending',
                 ...$changes,

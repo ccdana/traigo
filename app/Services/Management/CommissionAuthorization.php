@@ -71,7 +71,7 @@ class CommissionAuthorization implements AuthorizationKind
         });
     }
 
-    private function includesSeller(int $settlementId, ?string $sellerId): bool
+    private function includesSeller(int $settlementId, ?int $sellerId): bool
     {
         return $sellerId !== null && DB::table('v_commission_sources')
             ->where('settlement_id', $settlementId)->where('seller_id', $sellerId)->exists();

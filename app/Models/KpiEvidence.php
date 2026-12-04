@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Support\FileLinks;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,8 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class KpiEvidence extends Model
 {
-    use HasUuids;
-
     protected $table = 'kpi_evidence';
 
     protected $primaryKey = 'id_kpi_evidence';
@@ -40,11 +37,11 @@ class KpiEvidence extends Model
     public function toApi(): array
     {
         return [
-            'id' => $this->getKey(),
+            'id' => (string) $this->getKey(),
             'kind' => $this->kind,
             'status' => $this->status,
             'url' => FileLinks::temporary($this->url),
-            'order_id' => $this->order_id,
+            'order_id' => $this->order_id === null ? null : (string) $this->order_id,
             'order_number' => $this->order?->order_number,
             'note' => $this->note,
             'submitted_at' => $this->submitted_at->timezone(config('app.timezone'))->toIso8601String(),

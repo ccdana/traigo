@@ -40,7 +40,7 @@ class SubmitDeliverable
 
                 // Una foto o, si no hay, un enlace.
                 $evidence = $file
-                    ? ($stored = PrivateFiles::put($file, "entregas/{$id}", 'entrega'))
+                    ? ($stored = PrivateFiles::put($file, "entregas/{$id}", "entrega-{$id}"))
                     : WebLinks::require((string) $url);
 
                 // Queda sin revisar: «en revisión» para la app.

@@ -23,7 +23,7 @@ class ClosingController extends Controller
         $data = $request->validate([
             'duplicates_cleared' => ['required', 'boolean'],
             'close_pending' => ['present', 'array', 'max:20'],
-            'close_pending.*.member_id' => ['required', 'uuid', 'distinct'],
+            'close_pending.*.member_id' => ['required', 'integer', 'min:1', 'distinct'],
             'close_pending.*.reason' => ['nullable', 'string', 'max:500'],
             'observations' => ['nullable', 'string', 'max:1000'],
         ]);

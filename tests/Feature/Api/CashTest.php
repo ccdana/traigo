@@ -67,7 +67,7 @@ class CashTest extends CampaignTestCase
             ->all();
     }
 
-    private function linkedTo(string $orderId): ?string
+    private function linkedTo(string $orderId): ?int
     {
         return DB::table('payments')->where('order_id', $orderId)->value('cash_closing_id');
     }
@@ -295,11 +295,10 @@ class CashTest extends CampaignTestCase
     #[Test]
     public function la_tarjeta_aparece_solo_con_pagos_de_la_web(): void
     {
-        $id = (string) Str::uuid7();
-        DB::table('orders')->insert([
-            'id_order' => $id, 'origin' => 'web', 'status' => 'paid', 'customer_name' => 'Luis',
+        $id = (string) DB::table('orders')->insertGetId([
+            'origin' => 'web', 'status' => 'paid', 'customer_name' => 'Luis',
             'paid_at' => now(), 'created_at' => now(),
-        ]);
+        ], 'id_order');
         DB::table('payments')->insert([
             'order_id' => $id, 'method' => 'card', 'status' => 'confirmed', 'amount_bs' => 90,
             'gateway_provider' => 'prueba', 'gateway_transaction_id' => 'tx-1',

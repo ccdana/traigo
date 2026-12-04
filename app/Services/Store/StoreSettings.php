@@ -14,7 +14,7 @@ use Throwable;
  */
 class StoreSettings
 {
-    public const PAYMENT_QR_FILENAME = '[a-z0-9]{24}\.(?:jpg|jpeg|png|webp)';
+    public const PAYMENT_QR_FILENAME = '(?:[a-z0-9]{24}|qr-cobros-traigo-\d{8}-\d{6}-[a-f0-9]{12})\.(?:jpg|jpeg|png|webp)';
 
     /** @var array<string, mixed>|null */
     private ?array $values = null;
@@ -56,7 +56,7 @@ class StoreSettings
             && preg_match('~(?:^|/)storage/qr/('.self::PAYMENT_QR_FILENAME.')$~D', $path, $local)
             && Storage::disk('public')->exists('qr/'.$local[1])) {
             // La misma base puede conservar una URL escrita desde otra PC o con otro puerto.
-            return route('store.payment-qr', ['image' => $local[1]], absolute: false);
+            return route('store.payment-qr', ['filename' => $local[1]], absolute: false);
         }
 
         return $url;

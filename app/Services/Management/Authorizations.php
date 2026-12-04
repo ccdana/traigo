@@ -8,7 +8,7 @@ use App\Support\Dates;
 /** La bandeja de Dirección: todos los tipos juntos, lo más antiguo primero. */
 final class Authorizations
 {
-    public static function ownRequestMessage(?string $author): ?string
+    public static function ownRequestMessage(?int $author): ?string
     {
         return $author !== null && $author === auth()->id()
             ? 'La otra persona debe autorizar lo que enviaste.'
@@ -52,7 +52,7 @@ final class Authorizations
     ): array {
         return [
             'type' => $type,
-            'id' => $id,
+            'id' => (string) $id,
             'title' => $title,
             'requested_by' => $requestedBy,
             'requested_at' => Dates::toApi($requestedAt),

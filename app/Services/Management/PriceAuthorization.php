@@ -5,8 +5,8 @@ namespace App\Services\Management;
 use App\Models\User;
 use App\Services\Control\PriceChanges;
 use App\Support\Money;
+use App\Support\RecordIds;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /** Un cambio de precio, mínimo, comisión o costo que propuso Jime. */
 class PriceAuthorization implements AuthorizationKind
@@ -32,7 +32,7 @@ class PriceAuthorization implements AuthorizationKind
 
     public function detail(string $id): array
     {
-        $row = $this->requests()->where('r.id_price_change_request', $this->uuid($id))->first()
+        $row = $this->requests()->where('r.id_price_change_request', $this->recordId($id))->first()
             ?? throw Authorizations::gone();
         $product = DB::table('products')->where('id_product', $row->product_id)->first();
         $changes = PriceChanges::requested($row);
@@ -70,12 +70,12 @@ class PriceAuthorization implements AuthorizationKind
 
     public function approve(User $direction, string $id): void
     {
-        $this->prices->approve($direction, $this->uuid($id));
+        $this->prices->approve($direction, $this->recordId($id));
     }
 
     public function sendBack(User $direction, string $id, string $reason): void
     {
-        $this->prices->reject($direction, $this->uuid($id), $reason);
+        $this->prices->reject($direction, $this->recordId($id), $reason);
     }
 
     private function value(string $column, string|int|null $value): string
@@ -114,8 +114,8 @@ class PriceAuthorization implements AuthorizationKind
             ->select(['r.*', 'p.name as product', 'u.name as requester']);
     }
 
-    private function uuid(string $id): string
+    private function recordId(string $id): int
     {
-        return Str::isUuid($id) ? $id : throw Authorizations::gone();
+        return RecordIds::resolve('price_change_requests', $id) ?? throw Authorizations::gone();
     }
 }

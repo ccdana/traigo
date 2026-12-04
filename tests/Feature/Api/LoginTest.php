@@ -15,7 +15,7 @@ class LoginTest extends ApiTestCase
         $alison = $this->member('ALI-04');
         $response->assertOk()
             ->assertJsonPath('data.member', [
-                'id' => $alison->getKey(),
+                'id' => (string) $alison->getKey(),
                 'code' => 'ALI-04',
                 'name' => 'Alison',
                 'role' => 'seller',

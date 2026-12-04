@@ -110,7 +110,7 @@ class AuthController extends Controller
     private function challenge(TwoFactorChallenge $challenge): array
     {
         return [
-            'challenge_id' => $challenge->getKey(),
+            'challenge_id' => $challenge->public_token,
             'expires_at' => $challenge->expires_at->timezone(config('app.timezone'))->toIso8601String(),
             'resend_at' => $challenge->resend_at->timezone(config('app.timezone'))->toIso8601String(),
             'code_length' => TwoFactor::CODE_LENGTH,

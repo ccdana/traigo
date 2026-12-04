@@ -15,7 +15,7 @@ class AccessTest extends ControlTestCase
             ->assertOk()
             ->assertJsonCount(6, 'data')
             ->assertJsonPath('data.0', [
-                'id' => $this->member('AIL-02')->getKey(), 'code' => 'AIL-02', 'name' => 'Ailén',
+                'id' => (string) $this->member('AIL-02')->getKey(), 'code' => 'AIL-02', 'name' => 'Ailén',
                 'title' => 'Contenido y lives',
             ]);
         $this->control('members', 'DIR-08')->assertOk()->assertJsonCount(6, 'data');

@@ -63,7 +63,7 @@ final class CashDay
         $first = self::firstDay();
 
         return [
-            'closing_id' => $closing?->id_cash_closing,
+            'closing_id' => $closing === null ? null : (string) $closing->id_cash_closing,
             'business_date' => $date,
             'status' => $closing->status ?? 'open',
             'is_available' => $first !== null && $date >= $first,
@@ -212,7 +212,7 @@ final class CashDay
             ->get()
             ->filter(fn (Order $order) => $order->currentPayment !== null)
             ->map(fn (Order $order) => [
-                'order_id' => $order->getKey(),
+                'order_id' => (string) $order->getKey(),
                 'number' => $order->order_number,
                 'customer_name' => $order->customer_name,
                 'payment_method' => $order->currentPayment->method->value,

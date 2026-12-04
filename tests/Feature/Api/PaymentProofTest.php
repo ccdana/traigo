@@ -71,7 +71,7 @@ class PaymentProofTest extends SalesTestCase
             ->assertJsonPath('data.can_upload_proof', true);
 
         $url = $response->json('data.payment.proof_url');
-        $this->assertStringContainsString('/comprobante-N-', $url);
+        $this->assertMatchesRegularExpression('~/comprobante-n-\d+-\d{8}-\d{6}-[a-f0-9]{12}\.jpg\?~', $url);
         $this->assertStringContainsString('signature=', $url);
 
         $file = $this->download($url)->assertOk();

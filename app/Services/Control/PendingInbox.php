@@ -64,7 +64,7 @@ final class PendingInbox
             ->get(['p.id_payment', 'p.method', 'p.amount_bs', 'p.submitted_at', 'o.customer_name', 's.name as seller'])
             ->map(fn (object $row) => [
                 'type' => 'payment',
-                'id' => $row->id_payment,
+                'id' => (string) $row->id_payment,
                 'title' => $row->customer_name.' · '.($row->seller ?? 'Tienda web'),
                 'subtitle' => PaymentMethod::from($row->method)->label(),
                 'created_at' => $row->submitted_at,
@@ -85,7 +85,7 @@ final class PendingInbox
             ->get()
             ->map(fn (object $row) => [
                 'type' => 'evidence',
-                'id' => $row->id,
+                'id' => (string) $row->id,
                 'title' => "{$row->member} · {$row->indicator}",
                 'subtitle' => $row->total.($row->total === 1 ? ' evidencia' : ' evidencias')
                     .' · meta '.Numbers::plain($row->target),
@@ -115,7 +115,7 @@ final class PendingInbox
 
             return [
                 'type' => 'cash_closing',
-                'id' => $row->id_cash_closing,
+                'id' => (string) $row->id_cash_closing,
                 'title' => "{$row->name} · cierre del ".Dates::weekday($row->business_date),
                 'subtitle' => Lists::join($methods->values()->all()),
                 'created_at' => $row->sent_at,
@@ -137,7 +137,7 @@ final class PendingInbox
             ->get(['d.id_system_deliverable', 'd.title', 'd.updated_at', 'u.name'])
             ->map(fn (object $row) => [
                 'type' => 'deliverable',
-                'id' => $row->id_system_deliverable,
+                'id' => (string) $row->id_system_deliverable,
                 'title' => $row->name,
                 'subtitle' => $row->title,
                 // La hora en que se envió.

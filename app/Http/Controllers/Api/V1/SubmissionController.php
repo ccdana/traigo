@@ -33,7 +33,7 @@ class SubmissionController extends Controller
             'kind' => ['required', Rule::in(['photo', 'link', 'order'])],
             'file' => ['nullable', 'required_if:kind,photo', ...self::PHOTO],
             'url' => ['nullable', 'required_if:kind,link', 'string', 'max:2000'],
-            'order_id' => ['nullable', 'required_if:kind,order', 'uuid'],
+            'order_id' => ['nullable', 'required_if:kind,order', 'integer', 'min:1'],
             'note' => ['nullable', 'string', 'max:500'],
         ], self::MESSAGES);
 

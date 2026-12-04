@@ -34,9 +34,9 @@ class Payments
         self::authorize($reviewer);
 
         return [
-            'id' => $payment->getKey(),
+            'id' => (string) $payment->getKey(),
             'order' => [
-                'id' => $order->getKey(),
+                'id' => (string) $order->getKey(),
                 'number' => $order->order_number,
                 'customer_name' => $order->customer_name,
                 'seller_name' => $order->seller?->name,

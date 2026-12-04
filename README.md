@@ -398,11 +398,16 @@ impide romper las reglas de negocio y escribe el historial.
 
 ## Migración del esquema relacional
 
-Las claves internas de líneas de pedido, comisiones y liquidaciones, detalles
-de caja, atributos e imágenes de combo y asistencia usan identidades bigint.
-Los UUID del contrato móvil, los tokens de seguimiento y las claves de
-idempotencia conservan su formato. La tabla de equivalencias
-`legacy_internal_identifiers` permite rastrear un identificador histórico.
+Las entidades de negocio usan IDs incrementales `bigint`. Las relaciones
+conservan la unicidad de sus claves de negocio. La API serializa los IDs como
+texto decimal para mantener la compatibilidad con la app. Los tokens de
+seguimiento y del segundo paso, y las claves de idempotencia conservan su
+formato opaco. `legacy_internal_identifiers` mantiene las equivalencias de los
+UUID históricos y permite resolver referencias que ya se habían emitido.
+
+Los archivos nuevos incluyen la referencia del negocio y una fecha UTC en el
+nombre. Por ejemplo, `producto-8107-foto-20261204-142530-a1b2c3d4e5f6.jpg`.
+Los archivos anteriores conservan sus rutas.
 
 - **1FN.** Las líneas, los cobros, los atributos y las evidencias se guardan
   como filas. El JSON de auditoría conserva los documentos de antes y después.

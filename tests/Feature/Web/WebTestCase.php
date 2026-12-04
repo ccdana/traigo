@@ -10,7 +10,6 @@ use Database\Seeders\SettingsSeeder;
 use Database\Seeders\TeamSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** El catálogo y el equipo reales, y atajos para preparar stock y ofertas. */
@@ -54,13 +53,11 @@ abstract class WebTestCase extends TestCase
     }
 
     /** @param  array<string, mixed>  $attributes */
-    protected function promotion(Product $product, array $attributes = []): string
+    protected function promotion(Product $product, array $attributes = []): int
     {
-        $id = (string) Str::uuid7();
         $authorized = ($attributes['status'] ?? 'approved') === 'approved';
 
-        DB::table('promotions')->insert([
-            'id_promotion' => $id,
+        $id = DB::table('promotions')->insertGetId([
             'name' => 'Oferta de prueba',
             'discount_type' => 'fixed_price',
             'discount_value' => 85,
@@ -71,7 +68,7 @@ abstract class WebTestCase extends TestCase
             'authorized_by' => $authorized ? $this->member('DIR-08')->getKey() : null,
             'authorized_at' => $authorized ? now() : null,
             ...$attributes,
-        ]);
+        ], 'id_promotion');
         DB::table('promotion_products')->insert(['promotion_id' => $id, 'product_id' => $product->getKey()]);
 
         return $id;

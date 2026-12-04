@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Exceptions\ApiException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /** Guarda las fotos que sube el equipo (ver {@see FileLinks}). */
 final class PrivateFiles
@@ -17,8 +16,7 @@ final class PrivateFiles
      */
     public static function put(UploadedFile $file, string $folder, string $name): string
     {
-        $extension = $file->guessExtension() === 'jpeg' ? 'jpg' : $file->guessExtension();
-        $filename = "{$name}-".Str::lower(Str::random(12)).".{$extension}";
+        $filename = ImageFilename::withExtension($file, $name);
 
         $path = Storage::disk(FileLinks::DISK)->putFileAs($folder, $file, $filename);
 

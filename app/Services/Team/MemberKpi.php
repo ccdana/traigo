@@ -122,7 +122,7 @@ final class MemberKpi
             $mine = $evidence->get($row->id, collect());
 
             return [
-                'id' => $row->id,
+                'id' => (string) $row->id,
                 'name' => $row->name,
                 'how_verified' => $row->how_verified,
                 'unit' => $row->unit,

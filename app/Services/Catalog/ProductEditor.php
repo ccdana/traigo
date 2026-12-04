@@ -31,17 +31,15 @@ class ProductEditor
         }
 
         return DB::transaction(function () use ($by, $data): string {
-            $id = (string) Str::uuid7();
             $code = Str::upper(trim($data['item_code']));
 
-            DB::table('products')->insert([
+            $id = DB::table('products')->insertGetId([
                 ...$data,
-                'id_product' => $id,
                 'item_code' => $code,
                 'name' => Str::squish($data['name']),
                 'slug' => $this->slug($data['name'], $code),
                 'is_active' => false,
-            ]);
+            ], 'id_product');
             DB::table('inventory')->insert(['product_id' => $id]);
             // El alta no la registra la base por sí sola.
             AuditNote::add($by, 'product_created', 'products', $id, ['name' => Str::squish($data['name'])]);

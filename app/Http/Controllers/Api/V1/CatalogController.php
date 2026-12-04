@@ -20,7 +20,7 @@ class CatalogController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:80'],
-            'category' => ['nullable', 'uuid'],
+            'category' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
@@ -60,7 +60,7 @@ class CatalogController extends Controller
                 DB::raw('count(*)::int as count'),
             ]);
 
-        return response()->json(['data' => $categories]);
+        return response()->json(['data' => $categories->map(fn (object $row) => [...(array) $row, 'id' => (string) $row->id])]);
     }
 
     public function show(Request $request, string $product): JsonResponse

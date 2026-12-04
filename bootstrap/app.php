@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTeamMember;
 use App\Http\Middleware\EnsureWebStaff;
+use App\Http\Middleware\ResolveRecordIds;
 use App\Http\Middleware\SetDatabaseActor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [ResolveRecordIds::class]);
+        $middleware->api(append: [ResolveRecordIds::class]);
         $middleware->alias([
             'staff' => EnsureActiveStaff::class,
             'role' => EnsureRole::class,

@@ -2,15 +2,19 @@
 
 namespace App\Providers;
 
+use App\Services\Auth\StaffAndCustomerUserProvider;
 use App\Services\Media\CloudinaryImageStorage;
 use App\Services\Media\ImageStorage;
 use App\Services\Media\LocalImageStorage;
 use App\Services\Store\StoreSettings;
+use App\Support\RecordIds;
 use App\Support\WebAdminAccess;
 use App\View\Composers\StoreLayoutComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -35,6 +39,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Auth::provider('traigo-users', fn ($app, $config) => new StaffAndCustomerUserProvider(
+            $app['hash'], $config['model'],
+        ));
+
+        foreach ([
+            'product' => 'products', 'image' => 'product_images', 'result' => 'kpi_weekly_results',
+            'deliverable' => 'system_deliverables', 'order' => 'orders', 'payment' => 'payments',
+            'member' => 'users', 'closing' => 'cash_closings', 'quote' => 'quote_requests',
+            'promotion' => 'promotions',
+        ] as $parameter => $table) {
+            Route::bind($parameter, fn ($value) => RecordIds::resolve($table, $value) ?? abort(404));
+        }
+
         $this->configureRateLimits();
 
         View::composer('components.layouts.store', StoreLayoutComposer::class);

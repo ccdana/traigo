@@ -11,7 +11,7 @@ final class Member
     public static function toArray(User $user): array
     {
         return [
-            'id' => $user->getKey(),
+            'id' => (string) $user->getKey(),
             'code' => $user->code,
             'name' => $user->name,
             'role' => $user->role->value,

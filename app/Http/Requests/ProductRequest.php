@@ -31,7 +31,7 @@ class ProductRequest extends FormRequest
     {
         $details = [
             'name' => ['required', 'string', 'max:150'],
-            'category_id' => ['bail', 'required', 'uuid', Rule::exists('categories', 'id_category')],
+            'category_id' => ['bail', 'required', 'integer', 'min:1', Rule::exists('categories', 'id_category')],
             'description' => ['nullable', 'string', 'max:2000'],
             'gift_audience' => ['nullable', Rule::in(array_keys(StoreCatalog::GIFT_AUDIENCES))],
         ];

@@ -10,8 +10,8 @@ use App\Support\AuditNote;
 use App\Support\Dates;
 use App\Support\Lists;
 use App\Support\Money;
+use App\Support\RecordIds;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Las promociones de la tienda web, que se crean en el panel. Solo se publican
@@ -30,7 +30,8 @@ class PromotionAuthorization implements AuthorizationKind
 
     public function detail(string $id): array
     {
-        $row = $this->promotions()->where('p.id_promotion', $this->uuid($id))->first()
+        $id = $this->recordId($id);
+        $row = $this->promotions()->where('p.id_promotion', $id)->first()
             ?? throw Authorizations::gone();
         $products = $this->products($id);
         $blocked = Authorizations::ownRequestMessage($row->created_by) ?? $this->belowWholesale($row, $products);
@@ -57,6 +58,7 @@ class PromotionAuthorization implements AuthorizationKind
 
     public function approve(User $direction, string $id): void
     {
+        $id = $this->recordId($id);
         DB::transaction(function () use ($direction, $id) {
             $promotion = $this->lockPending($id);
 
@@ -80,6 +82,7 @@ class PromotionAuthorization implements AuthorizationKind
 
     public function sendBack(User $direction, string $id, string $reason): void
     {
+        $id = $this->recordId($id);
         DB::transaction(function () use ($direction, $id, $reason) {
             $promotion = $this->lockPending($id);
 
@@ -130,7 +133,7 @@ class PromotionAuthorization implements AuthorizationKind
         return ['label' => $label, 'before' => null, 'after' => $after];
     }
 
-    private function products(string $id)
+    private function products(int $id)
     {
         return DB::table('promotion_products as pp')
             ->join('products as p', 'p.id_product', '=', 'pp.product_id')
@@ -159,9 +162,9 @@ class PromotionAuthorization implements AuthorizationKind
             ->select(['p.*', 'u.name as creator']);
     }
 
-    private function lockPending(string $id): object
+    private function lockPending(int $id): object
     {
-        $promotion = DB::table('promotions')->where('id_promotion', $this->uuid($id))->lockForUpdate()->first();
+        $promotion = DB::table('promotions')->where('id_promotion', $id)->lockForUpdate()->first();
 
         if (! $promotion || $promotion->status !== 'pending' || ! $promotion->is_active) {
             throw Authorizations::gone();
@@ -170,8 +173,8 @@ class PromotionAuthorization implements AuthorizationKind
         return $promotion;
     }
 
-    private function uuid(string $id): string
+    private function recordId(string $id): int
     {
-        return Str::isUuid($id) ? $id : throw Authorizations::gone();
+        return RecordIds::resolve('promotions', $id) ?? throw Authorizations::gone();
     }
 }

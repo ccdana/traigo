@@ -12,12 +12,11 @@ class ControlOrdersTest extends ControlTestCase
 {
     private function webOrder(string $name = 'Lucía Rojas'): string
     {
-        $id = (string) Str::uuid7();
         $product = $this->product('8850');
-        DB::table('orders')->insert([
-            'id_order' => $id, 'origin' => 'web', 'status' => 'payment_review', 'customer_name' => $name,
+        $id = (string) DB::table('orders')->insertGetId([
+            'origin' => 'web', 'status' => 'payment_review', 'customer_name' => $name,
             'subtotal_bs' => 89, 'total_bs' => 89, 'created_at' => now()->subMinute(),
-        ]);
+        ], 'id_order');
         DB::table('order_items')->insert([
             'order_id' => $id, 'product_id' => $product->getKey(),
             'item_code' => $product->item_code, 'product_name' => $product->name, 'unit_price_bs' => 89, 'quantity' => 1,

@@ -27,9 +27,7 @@ class DispatchTest extends CampaignTestCase
      */
     private function webOrder(array $products = [], array $combos = [], ?string $paidAt = null): string
     {
-        $id = (string) Str::uuid7();
-        DB::table('orders')->insert([
-            'id_order' => $id,
+        $id = (string) DB::table('orders')->insertGetId([
             'origin' => 'web',
             'status' => 'paid',
             'customer_name' => 'Carla Rojas',
@@ -38,7 +36,7 @@ class DispatchTest extends CampaignTestCase
             'shipping_address' => 'Calle Sucre 245, Cochabamba',
             'paid_at' => $paidAt ?? now(),
             'created_at' => now(),
-        ]);
+        ], 'id_order');
 
         foreach ($products as $code => $quantity) {
             $product = $this->product((string) $code);
@@ -67,11 +65,10 @@ class DispatchTest extends CampaignTestCase
     /** @param  array<string, int>  $products */
     private function combo(array $products): string
     {
-        $id = (string) Str::uuid7();
-        DB::table('combos')->insert([
-            'id_combo' => $id, 'item_code' => 'CB-01', 'name' => 'Combo Navidad',
+        $id = (string) DB::table('combos')->insertGetId([
+            'item_code' => 'CB-01', 'name' => 'Combo Navidad',
             'slug' => 'combo-navidad', 'price_bs' => 250,
-        ]);
+        ], 'id_combo');
 
         foreach ($products as $code => $quantity) {
             DB::table('combo_items')->insert([

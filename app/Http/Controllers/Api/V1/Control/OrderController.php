@@ -42,7 +42,7 @@ class OrderController extends Controller
     public function duplicate(Request $request, string $order, ControlOrders $orders): Response
     {
         $data = $request->validate(
-            ['original_order_id' => ['required', 'uuid']],
+            ['original_order_id' => ['required', 'integer', 'min:1']],
             ['original_order_id.required' => 'Elige el pedido original.'],
         );
 
