@@ -17,7 +17,7 @@ class KpiPlanController extends Controller
         return response()->json([
             'data' => DB::table('kpi_plans')->orderByDesc('starts_on')->orderBy('user_id')->get()->map(KpiPlans::view(...)),
             'members' => DB::table('team_profiles as p')->join('users as u', 'u.id_user', '=', 'p.user_id')
-                ->orderBy('p.sort_order')->get(['u.id_user as id', 'u.name'])->map(fn ($m) => ['id' => (string) $m->id, 'name' => $m->name]),
+                ->where('u.is_active', true)->orderBy('p.sort_order')->get(['u.id_user as id', 'u.name'])->map(fn ($m) => ['id' => (string) $m->id, 'name' => $m->name]),
             'weeks' => DB::table('bonus_weeks')->where('starts_on', '>', today()->toDateString())->orderBy('starts_on')
                 ->get(['label', 'starts_on', 'ends_on']),
         ]);
@@ -41,6 +41,21 @@ class KpiPlanController extends Controller
 
     private function validated(Request $request): array
     {
+        $indicators = $request->input('indicators');
+        if (is_array($indicators)) {
+            $request->merge(['indicators' => array_map(function ($indicator) {
+                if (! is_array($indicator)) {
+                    return $indicator;
+                }
+                foreach (['name', 'how_verified'] as $field) {
+                    if (isset($indicator[$field]) && is_string($indicator[$field])) {
+                        $indicator[$field] = trim($indicator[$field]);
+                    }
+                }
+
+                return $indicator;
+            }, $indicators)]);
+        }
         $data = $request->validate([
             'member_id' => ['required', 'integer', Rule::exists('team_profiles', 'user_id')],
             'label' => ['required', 'string', 'max:100'],

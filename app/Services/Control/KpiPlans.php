@@ -39,7 +39,10 @@ final class KpiPlans
     {
         return DB::transaction(function () use ($actor, $data, $id) {
             // Serializa la programación de una persona y evita duplicados entre ambos administradores.
-            DB::table('users')->where('id_user', $data['member_id'])->lockForUpdate()->first();
+            $member = DB::table('users')->where('id_user', $data['member_id'])->lockForUpdate()->first();
+            if (! $member || ! $member->is_active) {
+                throw ApiException::invalid('Elige una persona activa del equipo.');
+            }
             $plan = $id === null ? null : DB::table('kpi_plans')->where('id', $id)->lockForUpdate()->first();
             if ($id !== null && $plan === null) {
                 throw ApiException::notFound('No encontramos esa programación.');

@@ -115,4 +115,29 @@ class KpiPlanTest extends CampaignTestCase
         $this->api('ALI-04')->getJson('/api/v1/me/kpi-plans')->assertJsonFragment(['score_percent' => 30]);
         $this->assertDatabaseHas('kpi_weekly_results', ['id_kpi_weekly_result' => $result, 'week_id' => null, 'actual' => 6]);
     }
+
+    #[Test]
+    public function normaliza_los_indicadores_antes_de_validar_y_generar_resultados(): void
+    {
+        $data = $this->plan();
+        $data['indicators'][0]['name'] = '  Contactos  ';
+        $data['indicators'][0]['how_verified'] = '  Registro de contactos  ';
+        $response = $this->api('JIM-01')->postJson(self::URL, $data)->assertCreated();
+        $response->assertJsonPath('data.indicators.0.name', 'Contactos');
+        $response->assertJsonPath('data.indicators.0.how_verified', 'Registro de contactos');
+        $data['starts_on'] = '2027-02-01';
+        $data['ends_on'] = '2027-02-05';
+        $data['indicators'][1]['name'] = 'contactos';
+        $this->api('JIM-01')->postJson(self::URL, $data)->assertUnprocessable();
+        $this->assertSame(1, DB::table('kpi_plans')->where('starts_on', '2027-01-18')->count());
+        $this->assertFalse(DB::table('kpi_plans')->where('starts_on', '2027-02-01')->exists());
+    }
+
+    #[Test]
+    public function no_genera_kpi_para_una_cuenta_desactivada(): void
+    {
+        $this->member('ALI-04')->update(['is_active' => false]);
+        $this->api('JIM-01')->postJson(self::URL, $this->plan())->assertUnprocessable();
+        $this->assertFalse(DB::table('kpi_plans')->where('starts_on', '2027-01-18')->exists());
+    }
 }
