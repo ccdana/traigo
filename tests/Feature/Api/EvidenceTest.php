@@ -55,7 +55,7 @@ class EvidenceTest extends CampaignTestCase
 
         $url = $response->json('data.url');
         $this->assertStringContainsString('/evidencia-', $url);
-        $this->as(null)->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->as(null)->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
 
         $week = $this->api('ALI-04')->getJson('/api/v1/me/week')->json('data.indicators');
         $registry = collect($week)->firstWhere('name', self::REGISTRY);
@@ -108,7 +108,7 @@ class EvidenceTest extends CampaignTestCase
 
         $this->send($result, ['kind' => 'photo'])->assertJsonPath('message', 'Falta la foto.');
         $this->send($result, ['kind' => 'photo', 'file' => UploadedFile::fake()->create('a.pdf', 20, 'application/pdf')])
-            ->assertJsonPath('message', 'Solo fotos JPG o PNG.');
+            ->assertJsonPath('message', 'Solo fotos JPG, PNG o WEBP.');
         $this->send($result, ['kind' => 'link'])->assertJsonPath('message', 'Falta el enlace.');
         $this->send($result, ['kind' => 'order'])->assertJsonPath('message', 'Elige el pedido.');
         $this->send($result, ['kind' => 'video'])->assertUnprocessable();

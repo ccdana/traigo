@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\ApiException;
+use App\Services\Media\WebpImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -16,11 +17,14 @@ final class PrivateFiles
      */
     public static function put(UploadedFile $file, string $folder, string $name): string
     {
-        $filename = ImageFilename::withExtension($file, $name);
+        $isImage = str_starts_with($file->getMimeType() ?? '', 'image/');
+        $filename = $isImage ? ImageFilename::stem($name).'.webp' : ImageFilename::withExtension($file, $name);
+        $path = $folder.'/'.$filename;
+        $saved = $isImage
+            ? Storage::disk(FileLinks::DISK)->put($path, WebpImage::encode($file))
+            : Storage::disk(FileLinks::DISK)->putFileAs($folder, $file, $filename);
 
-        $path = Storage::disk(FileLinks::DISK)->putFileAs($folder, $file, $filename);
-
-        if ($path === false) {
+        if (! $saved) {
             throw new ApiException(500, 'No pudimos guardar el archivo. Intenta de nuevo.');
         }
 

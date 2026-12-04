@@ -21,7 +21,7 @@ class StorePaymentQrTest extends ControlTestCase
             ->assertUnprocessable()->assertJsonValidationErrors('qr');
         $first = $this->api('JIM-01')->post(self::QR, ['qr' => UploadedFile::fake()->image('qr.png')])
             ->assertOk()->json('data.payment_qr_url');
-        $this->assertMatchesRegularExpression('~/qr-de-pago/qr-cobros-traigo-\d{8}-\d{6}-[a-f0-9]{12}\.png$~', $first);
+        $this->assertMatchesRegularExpression('~/qr-de-pago/qr-cobros-traigo-\d{8}-\d{6}-[a-f0-9]{12}\.webp$~', $first);
         $this->get(parse_url($first, PHP_URL_PATH))->assertOk();
         $this->assertTrue(app(StoreSettings::class)->onlinePaymentEnabled());
         $this->api('DIR-08')->getJson(self::QR)->assertOk()->assertJsonPath('data.payment_qr_url', $first);

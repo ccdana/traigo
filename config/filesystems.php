@@ -33,6 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
+            // Fuera de /storage/: Nginx reserva ese prefijo para el disco público.
+            'url' => '/archivos-privados',
             'serve' => true,
             'throw' => false,
             'report' => false,

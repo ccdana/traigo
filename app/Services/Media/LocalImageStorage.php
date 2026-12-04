@@ -18,9 +18,10 @@ class LocalImageStorage implements ImageStorage
 
     public function store(UploadedFile $file, string $folder, string $label): array
     {
-        $path = Storage::disk('public')->putFileAs($folder, $file, ImageFilename::withExtension($file, $label));
+        $path = $folder.'/'.ImageFilename::stem($label).'.webp';
+        $saved = Storage::disk('public')->put($path, WebpImage::encode($file));
 
-        if ($path === false) {
+        if (! $saved) {
             throw new ApiException(500, 'No pudimos guardar la imagen. Intenta de nuevo.');
         }
 

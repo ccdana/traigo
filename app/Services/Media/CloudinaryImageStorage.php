@@ -41,7 +41,7 @@ class CloudinaryImageStorage implements ImageStorage
     public function store(UploadedFile $file, string $folder, string $label): array
     {
         $response = Http::timeout(30)
-            ->attach('file', file_get_contents($file->getRealPath()), $file->hashName())
+            ->attach('file', WebpImage::encode($file), ImageFilename::stem($label).'.webp', ['Content-Type' => 'image/webp'])
             ->post($this->endpoint('upload'), $this->signed([
                 'folder' => self::ROOT."/{$folder}",
                 'public_id' => ImageFilename::stem($label),

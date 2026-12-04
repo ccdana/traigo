@@ -81,11 +81,11 @@ class OrderController extends Controller
     public function paymentProof(Request $request, string $order, SubmitProof $proofs): JsonResponse
     {
         $data = $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'reference' => ['nullable', 'string', 'max:60'],
         ], [
             'file.required' => 'Falta la foto del comprobante.',
-            'file.mimes' => 'Solo fotos JPG o PNG, o un PDF.',
+            'file.mimes' => 'Solo fotos JPG, PNG o WEBP, o un PDF.',
             'file.max' => 'El archivo no puede pesar más de 5 MB.',
             'file.uploaded' => 'No se pudo subir el archivo (máximo 5 MB).',
         ]);

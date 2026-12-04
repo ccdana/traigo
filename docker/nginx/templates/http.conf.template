@@ -13,7 +13,7 @@ server {
         try_files $uri $uri/ /index.php?$query_string;
     }
 
-    # Solo los archivos públicos; comprobantes y evidencias siguen en Laravel.
+    # Solo archivos públicos. /archivos-privados/ pasa a Laravel por location /.
     location /storage/ {
         alias /var/www/html/storage/app/public/;
     }

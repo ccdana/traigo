@@ -378,6 +378,12 @@ php artisan traigo:pin JIM-01
 - **Archivos**: comprobantes, evidencias y entregas se guardan en
   `storage/app/private`. Esa carpeta tiene que entrar en el **respaldo**, junto
   con la base.
+  Las imágenes subidas (productos, QR, comprobantes, evidencias y entregas)
+  se convierten a WebP sin pérdidas antes de almacenarse, también con Cloudinary.
+  PHP necesita GD con soporte WebP; el Dockerfile ya lo incluye. Los PDF
+  siguen siendo documentos PDF. Los archivos anteriores conservan su formato.
+  Los enlaces privados firmados usan `/archivos-privados/`, que debe pasar a
+  Laravel; `/storage/` queda reservado para imágenes públicas en Nginx.
 - **Respaldos**: el backend no los hace. Que el hosting (o un script) respalde
   cada día la base y esa carpeta y, al terminar, ejecute:
 

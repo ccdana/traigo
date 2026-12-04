@@ -13,12 +13,12 @@ use Illuminate\Validation\Rule;
 /** Lo que envía cada quien: evidencia de su KPI y entregas de Sistemas. */
 class SubmissionController extends Controller
 {
-    /** Las fotos son JPG o PNG de hasta 5 MB; no se adjuntan otros archivos. */
-    private const PHOTO = ['file', 'mimes:jpg,jpeg,png', 'max:5120'];
+    /** Las fotos son JPG, PNG o WEBP de hasta 5 MB. */
+    private const PHOTO = ['file', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
 
     private const MESSAGES = [
         'file.required_if' => 'Falta la foto.',
-        'file.mimes' => 'Solo fotos JPG o PNG.',
+        'file.mimes' => 'Solo fotos JPG, PNG o WEBP.',
         'file.max' => 'La foto no puede pesar más de 5 MB.',
         'file.uploaded' => 'No se pudo subir la foto (máximo 5 MB).',
         'url.required_if' => 'Falta el enlace.',

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Web;
 
+use App\Services\Control\PriceChanges;
+use App\Services\Store\PromotionEditor;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +64,8 @@ class StaffAdminTest extends WebTestCase
         $data = $this->newPromotion();
         $products = $data['product_ids'];
         unset($data['product_ids']);
-        return app(\App\Services\Store\PromotionEditor::class)->create($this->member('JIM-01'), [
+
+        return app(PromotionEditor::class)->create($this->member('JIM-01'), [
             ...$data, 'applies_to_wholesale' => false,
         ], $products);
     }
@@ -132,7 +135,7 @@ class StaffAdminTest extends WebTestCase
         $this->assertSame('87.00', $this->product()->price_unit_bs);
 
         $this->as('DIR-08')->post("{$url}/precios", ['price_unit' => '91'])->assertForbidden();
-        app(\App\Services\Control\PriceChanges::class)->propose($this->member('JIM-01'), $product->getKey(), ['price_unit' => '91'], 'Sube el costo');
+        app(PriceChanges::class)->propose($this->member('JIM-01'), $product->getKey(), ['price_unit' => '91'], 'Sube el costo');
         $this->assertSame('87.00', $this->product()->price_unit_bs);
 
         $request = DB::table('price_change_requests')->value('id_price_change_request');
@@ -202,7 +205,7 @@ class StaffAdminTest extends WebTestCase
 
         [$first, $second] = DB::table('product_images')->orderBy('position')->get()->all();
         $this->assertGreaterThan($first->id_product_image, $second->id_product_image);
-        $this->assertMatchesRegularExpression('~/producto-8107-foto-\d{8}-\d{6}-[a-f0-9]{12}\.jpg$~', $first->public_id);
+        $this->assertMatchesRegularExpression('~/producto-8107-foto-\d{8}-\d{6}-[a-f0-9]{12}\.webp$~', $first->public_id);
         $this->patch("{$url}/{$second->id_product_image}");
         $this->assertSame($second->id_product_image, DB::table('product_images')->orderBy('position')->value('id_product_image'));
         $this->get('/producto/'.$this->product()->slug)->assertSee($second->url, false);
@@ -218,7 +221,7 @@ class StaffAdminTest extends WebTestCase
         config(['services.cloudinary.url' => 'cloudinary://llave123:secreto456@mi-nube']);
         Http::fake([
             'api.cloudinary.com/*/upload' => Http::response([
-                'public_id' => 'traigo/productos/x/abc', 'secure_url' => 'https://res.cloudinary.com/mi-nube/abc.jpg',
+                'public_id' => 'traigo/productos/x/abc', 'secure_url' => 'https://res.cloudinary.com/mi-nube/abc.webp',
             ]),
             'api.cloudinary.com/*/destroy' => Http::response(['result' => 'ok']),
         ]);
@@ -226,13 +229,15 @@ class StaffAdminTest extends WebTestCase
 
         $this->as('DIR-08')->post($url, ['photo' => UploadedFile::fake()->image('a.jpg', 800, 800)])->assertSessionHasNoErrors();
         $image = DB::table('product_images')->first();
-        $this->assertSame('https://res.cloudinary.com/mi-nube/abc.jpg', $image->url);
+        $this->assertSame('https://res.cloudinary.com/mi-nube/abc.webp', $image->url);
 
         $this->delete("{$url}/{$image->id_product_image}");
 
         Http::assertSentCount(2);
         Http::assertSent(fn (HttpRequest $request) => str_ends_with($request->url(), '/upload')
-            && str_contains($request->body(), 'producto-8107-foto-'));
+            && str_contains($request->body(), 'producto-8107-foto-')
+            && str_contains($request->body(), 'Content-Type: image/webp')
+            && str_contains($request->body(), 'WEBP'));
         // El secreto firma, pero nunca viaja.
         Http::assertNotSent(fn (HttpRequest $request) => str_contains($request->body(), 'secreto456'));
         $this->assertCount(0, Storage::disk('public')->allFiles());
@@ -273,7 +278,7 @@ class StaffAdminTest extends WebTestCase
 
         $preview = '/qr-de-pago/'.$filename;
         $this->get('/equipo/configuracion')->assertOk()->assertSee('src="'.$preview.'"', false);
-        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get('/qr-de-pago/'.str_repeat('a', 24).'.png')->assertNotFound();
     }
 

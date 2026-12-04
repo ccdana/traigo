@@ -71,11 +71,11 @@ class PaymentProofTest extends SalesTestCase
             ->assertJsonPath('data.can_upload_proof', true);
 
         $url = $response->json('data.payment.proof_url');
-        $this->assertMatchesRegularExpression('~/comprobante-n-\d+-\d{8}-\d{6}-[a-f0-9]{12}\.jpg\?~', $url);
+        $this->assertMatchesRegularExpression('~/archivos-privados/comprobantes/\d+/comprobante-n-\d+-\d{8}-\d{6}-[a-f0-9]{12}\.webp\?~', $url);
         $this->assertStringContainsString('signature=', $url);
 
         $file = $this->download($url)->assertOk();
-        $this->assertSame('image/jpeg', $file->headers->get('Content-Type'));
+        $this->assertSame('image/webp', $file->headers->get('Content-Type'));
 
         $this->assertDatabaseCount('payments', 1);
         $this->assertDatabaseHas('order_status_history', ['order_id' => $order, 'to_status' => 'payment_review']);
@@ -158,7 +158,7 @@ class PaymentProofTest extends SalesTestCase
 
         $this->upload($order, UploadedFile::fake()->create('nota.txt', 10, 'text/plain'))
             ->assertUnprocessable()
-            ->assertJsonPath('message', 'Solo fotos JPG o PNG, o un PDF.');
+            ->assertJsonPath('message', 'Solo fotos JPG, PNG o WEBP, o un PDF.');
         $this->upload($order, UploadedFile::fake()->create('grande.jpg', 5121, 'image/jpeg'))
             ->assertUnprocessable()
             ->assertJsonPath('message', 'El archivo no puede pesar más de 5 MB.');

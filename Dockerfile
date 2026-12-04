@@ -9,8 +9,9 @@ FROM php:8.4-fpm-bookworm AS base
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-        libpq-dev libzip-dev postgresql-client tzdata unzip; \
-    docker-php-ext-install -j"$(nproc)" opcache pdo_pgsql pgsql zip; \
+        libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev postgresql-client tzdata unzip; \
+    docker-php-ext-configure gd --with-jpeg --with-webp; \
+    docker-php-ext-install -j"$(nproc)" gd opcache pdo_pgsql pgsql zip; \
     rm -rf /var/lib/apt/lists/*
 
 COPY docker/php/traigo.ini /usr/local/etc/php/conf.d/zz-traigo.ini
