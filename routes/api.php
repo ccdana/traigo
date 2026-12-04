@@ -34,6 +34,7 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::post('me/pin', [AuthController::class, 'changePin'])->middleware('throttle:change-pin');
     Route::get('me', [AuthController::class, 'me']);
+    Route::get('me/kpi-plans', [Control\KpiPlanController::class, 'mine']);
     Route::get('me/attendance', [AttendanceController::class, 'index']);
     Route::get('me/attendance/history', [AttendanceController::class, 'history']);
     Route::get('me/attendance/periods', [AttendanceController::class, 'periods']);
@@ -82,6 +83,9 @@ Route::middleware(['auth:sanctum', 'staff', 'actor', 'throttle:api', 'idempotent
         });
 
         Route::prefix('control')->group(function () {
+            Route::get('kpi-plans', [Control\KpiPlanController::class, 'index']);
+            Route::post('kpi-plans', [Control\KpiPlanController::class, 'store']);
+            Route::put('kpi-plans/{plan}', [Control\KpiPlanController::class, 'update'])->whereNumber('plan');
             Route::get('summary', [Control\DashboardController::class, 'summary']);
             Route::get('compliance', [Control\DashboardController::class, 'compliance']);
             Route::get('bonus', [Control\ClosingController::class, 'bonus']);

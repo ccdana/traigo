@@ -7,6 +7,7 @@ use App\Models\BonusWeek;
 use App\Models\KpiEvidence;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Control\KpiPlans;
 use App\Support\PrivateFiles;
 use App\Support\WebLinks;
 use Illuminate\Http\UploadedFile;
@@ -36,6 +37,9 @@ class SubmitEvidence
                         : throw ApiException::conflict('idempotency_conflict', 'Esa clave ya se usó para otro envío.');
                 }
 
+                if ($result->plan_id !== null && $result->week_id === null) {
+                    KpiPlans::ensureStarted($result->plan_id);
+                }
                 $this->ensureOpen($member, $result->week_id, $resultId);
 
                 $content = match ($data['kind']) {
@@ -77,13 +81,15 @@ class SubmitEvidence
             ?? throw ApiException::notFound('No encontramos ese indicador entre los tuyos.');
     }
 
-    private function ensureOpen(User $member, string $weekId, string $resultId): void
+    private function ensureOpen(User $member, ?string $weekId, string $resultId): void
     {
         // Una semana que todavía no empieza no existe para el equipo.
-        BonusWeek::started(BonusWeek::query()->findOrFail($weekId)->number);
+        if ($weekId !== null) {
+            BonusWeek::started(BonusWeek::query()->findOrFail($weekId)->number);
 
-        if (! MemberKpi::acceptsEvidence($member->getKey(), $weekId, lock: true)) {
-            throw ApiException::conflict('week_closed', 'Esta semana ya se cerró.');
+            if (! MemberKpi::acceptsEvidence($member->getKey(), $weekId, lock: true)) {
+                throw ApiException::conflict('week_closed', 'Esta semana ya se cerró.');
+            }
         }
 
         $latest = KpiEvidence::query()

@@ -407,6 +407,27 @@ php artisan traigo:respaldo restauracion
 
 ## Cómo está armado
 
+Jimena y Miguel pueden usar **Más → Programar KPI** en la app para definir los
+indicadores de una persona, sus metas, unidades (cantidad o porcentaje), pesos
+y cumplimiento mínimo. Los pesos deben sumar 100 %. Pueden elegir una semana
+de campaña o un rango propio; tanto la creación como la edición exigen que el
+inicio sea posterior al día actual en Bolivia. Desde el día de inicio se bloquea
+la definición, aunque se intente cambiar la fecha por la API.
+
+Al coincidir exactamente con una semana de campaña, los KPI y el mínimo se
+usan en su bono. Los rangos personalizados tienen evaluación independiente,
+con las mismas evidencias y revisión; no duplican el cálculo de bonos. Cada
+integrante los consulta desde **Mi cuenta → Mis KPI programados** o **Mi semana**.
+La migración `2026_12_04_120000_schedule_kpi_plans` incorpora las programaciones
+existentes sin modificar sus metas ni resultados. Para habilitarlo en un
+servidor existente, despliega el backend, ejecuta `php artisan migrate --force`
+y distribuye la app actualizada. La reversión se rechaza si perdería KPI
+personalizados o sus definiciones históricas.
+
+El catálogo móvil y las categorías web muestran primero lo disponible para
+vender (`stock - reserved > 0`), manteniendo el orden por nombre o precio dentro
+de cada grupo y aplicándolo antes de paginar.
+
 - `routes/web.php`: tienda pública y panel web del equipo.
 - `routes/api.php`: rutas de la app móvil, bajo `/api/v1`.
 - `app/Services/Auth`: PIN con bloqueo y el segundo paso por correo.

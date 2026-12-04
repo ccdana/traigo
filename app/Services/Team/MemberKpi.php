@@ -110,6 +110,11 @@ final class MemberKpi
                 'r.target', 'r.actual', 'r.weight_pct',
             ]);
 
+        return self::withEvidence($rows);
+    }
+
+    public static function withEvidence(Collection $rows): Collection
+    {
         $evidence = KpiEvidence::query()
             ->with('order')
             ->whereIn('kpi_weekly_result_id', $rows->pluck('id'))

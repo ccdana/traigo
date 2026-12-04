@@ -71,6 +71,8 @@ final class StoreCatalog
                 ->when($to !== null, fn (Builder $q) => $q->whereRaw(self::PRICE.' <= ?', [$to]));
         }
 
+        $query->orderByRaw('(coalesce(inventory.stock, 0) - coalesce(inventory.reserved, 0) > 0) desc');
+
         match ($sort) {
             'precio-desc' => $query->orderByRaw(self::PRICE.' desc'),
             'nombre' => $query->orderByRaw(Product::foldSql('products.name')),

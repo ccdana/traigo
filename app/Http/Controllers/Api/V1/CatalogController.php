@@ -35,6 +35,7 @@ class CatalogController extends Controller
         }
 
         $page = $query
+            ->orderByRaw('(coalesce(inventory.stock, 0) - coalesce(inventory.reserved, 0) > 0) desc')
             ->orderByRaw(Product::foldSql('products.name'))
             ->orderBy('products.item_code')
             ->paginate(self::PER_PAGE);

@@ -54,6 +54,20 @@ class CampaignSeeder extends Seeder
 
             DB::statement('INSERT INTO weekly_closings (week_id) SELECT id_bonus_week FROM bonus_weeks');
 
+            DB::statement(<<<'SQL'
+                INSERT INTO kpi_plans(user_id, week_id, label, starts_on, ends_on, minimum_pct, created_at, updated_at)
+                SELECT DISTINCT i.user_id, w.id_bonus_week, w.label, w.starts_on, w.ends_on,
+                    coalesce(m.min_kpi_pct, 80), now(), now()
+                FROM kpi_weekly_results r JOIN kpi_indicators i ON i.id_kpi_indicator = r.indicator_id
+                JOIN bonus_weeks w ON w.id_bonus_week = r.week_id
+                LEFT JOIN bonus_week_members m ON m.week_id = w.id_bonus_week AND m.user_id = i.user_id
+                SQL);
+            DB::statement(<<<'SQL'
+                UPDATE kpi_weekly_results r SET plan_id = p.id
+                FROM kpi_indicators i, kpi_plans p
+                WHERE i.id_kpi_indicator = r.indicator_id AND p.user_id = i.user_id AND p.week_id = r.week_id
+                SQL);
+
             $firstWeek = DB::table('bonus_weeks')->where('requires_system_deliverables', true)->value('id_bonus_week');
             foreach (require __DIR__.'/data/system_deliverables.php' as $order => $deliverable) {
                 $member = $deliverable['member'];

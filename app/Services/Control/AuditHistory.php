@@ -60,6 +60,7 @@ final class AuditHistory
             where r.created_at = a.created_at and r.xmin = a.xmin and r.entity_type = 'price_change_requests'
                 and r.new_values->>'status' = 'approved'))
         or (a.entity_type = 'settings' and a.entity_id not in ('last_backup_at', 'restore_tested_at'))
+        or (a.entity_type = 'kpi_plans' and a.actor_id is not null)
         or a.entity_type in ('users', 'promotions', 'bonus_weeks', 'bonus_tiers', 'team_profiles', 'kpi_indicators')
         -- Borrados que no hace la app.
         or (a.action = 'delete' and a.entity_type in ('orders', 'payments', 'cash_closings', 'commissions',
@@ -75,6 +76,7 @@ final class AuditHistory
         'weekly_closings' => 'un cierre semanal', 'inventory' => 'un registro de stock', 'products' => 'un producto',
         'bonus_weeks' => 'las semanas', 'bonus_tiers' => 'los escalones del bono',
         'team_profiles' => 'el reparto del bono', 'kpi_indicators' => 'los indicadores',
+        'kpi_plans' => 'una programación de KPI',
     ];
 
     /** @var array<string, array<string, mixed>> lo ya buscado en esta página */
@@ -132,6 +134,7 @@ final class AuditHistory
         }
 
         return match ($log->entity_type) {
+            'kpi_plans' => ($log->action === 'insert' ? 'Programó' : 'Actualizó').' los KPI «'.$new['label'].'» del '.$new['starts_on'].' al '.$new['ends_on'],
             'payments' => $this->payment($new),
             'orders' => $this->order($new),
             'cash_closings' => $this->cash($new, $old),
@@ -221,7 +224,7 @@ final class AuditHistory
             'sent' => "Envió el cierre de la semana {$week} a Dirección",
             'returned' => "Devolvió el cierre de la semana {$week} a Jime: {$new['return_reason']}",
             'authorized' => "Autorizó el bono de la semana {$week} (".Money::display(
-                    DB::table('weekly_member_results')->where('week_id', RecordIds::resolve('bonus_weeks', $new['week_id']))->pluck('amount_bs')
+                DB::table('weekly_member_results')->where('week_id', RecordIds::resolve('bonus_weeks', $new['week_id']))->pluck('amount_bs')
                     ->sum(fn (string $amount) => Money::toCents($amount)),
             ).')',
             'paid' => "Quedó pagado el bono de la semana {$week}",

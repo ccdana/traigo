@@ -17,12 +17,27 @@ class CatalogTest extends SalesTestCase
             ->assertJsonPath('meta', ['current_page' => 1, 'last_page' => 3, 'per_page' => 30, 'total' => 62])
             ->assertJsonCount(30, 'data');
 
-        $names = array_map(Product::fold(...), array_column($response->json('data'), 'name'));
-        $sorted = $names;
-        sort($sorted, SORT_STRING);
-        $this->assertSame($sorted, $names);
+        $items = $response->json('data');
+        $sorted = $items;
+        usort($sorted, fn ($a, $b) => (($b['available'] > 0) <=> ($a['available'] > 0))
+            ?: strcmp(Product::fold($a['name']), Product::fold($b['name']))
+            ?: strcmp($a['item_code'], $b['item_code']));
+        $this->assertSame($sorted, $items);
 
         $this->api('ALI-04')->getJson('/api/v1/catalog?page=3')->assertJsonCount(2, 'data');
+    }
+
+    #[Test]
+    public function el_buscador_pone_los_agotados_y_totalmente_reservados_al_final(): void
+    {
+        $products = ['8107' => 'AA prueba stock', '8109' => 'ZZ prueba stock', '8924' => 'AB prueba stock'];
+        foreach ($products as $code => $name) {
+            $this->product((string) $code)->forceFill(['name' => $name])->save();
+        }
+        DB::table('inventory')->where('product_id', $this->product('8107')->getKey())->update(['stock' => 0, 'reserved' => 0]);
+        DB::table('inventory')->where('product_id', $this->product('8924')->getKey())->update(['stock' => 4, 'reserved' => 4]);
+        $items = $this->api('ALI-04')->getJson('/api/v1/catalog?search=prueba+stock')->assertOk()->json('data');
+        $this->assertSame(['8109', '8107', '8924'], array_column($items, 'item_code'));
     }
 
     #[Test]

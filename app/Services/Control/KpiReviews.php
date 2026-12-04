@@ -18,16 +18,24 @@ class KpiReviews
     /** @return array<string, mixed> */
     public static function view(string $resultId): array
     {
-        $result = DB::table('v_kpi_results')->where('id_kpi_weekly_result', $resultId)->first()
+        $result = DB::table('kpi_weekly_results as r')->join('kpi_indicators as i', 'i.id_kpi_indicator', '=', 'r.indicator_id')
+            ->where('r.id_kpi_weekly_result', $resultId)->first(['r.*', 'i.user_id'])
             ?? throw self::missing();
         $member = User::query()->findOrFail($result->user_id);
-        $week = BonusWeek::query()->findOrFail($result->week_id);
-        $indicator = MemberKpi::of($member, $week)->indicators()->firstWhere('id', $resultId);
+        if ($result->plan_id !== null) {
+            $plan = KpiPlans::view(DB::table('kpi_plans')->where('id', $result->plan_id)->first());
+            $label = $plan['label'];
+            $indicator = collect($plan['indicators'])->firstWhere('id', $resultId);
+        } else {
+            $week = BonusWeek::query()->findOrFail($result->week_id);
+            $label = $week->label;
+            $indicator = MemberKpi::of($member, $week)->indicators()->firstWhere('id', $resultId);
+        }
 
         return [
             'result_id' => $resultId,
             'member' => ['id' => (string) $member->getKey(), 'name' => $member->name],
-            'week_label' => $week->label,
+            'week_label' => $label,
             'indicator' => collect($indicator)->except('evidence')->all(),
             'evidence' => $indicator['evidence'],
         ];
@@ -75,11 +83,15 @@ class KpiReviews
             throw ApiException::conflict('own_record', 'Nadie revisa su propio KPI.');
         }
 
-        if (BonusWeek::query()->findOrFail($result->week_id)->starts_on->gt(today())) {
+        if ($result->plan_id !== null) {
+            KpiPlans::ensureStarted($result->plan_id);
+        } elseif (BonusWeek::query()->findOrFail($result->week_id)->starts_on->gt(today())) {
             throw ApiException::invalid('Esa semana todavía no empieza.');
         }
 
-        WeekLock::ensureOpen($result->week_id);
+        if ($result->week_id !== null) {
+            WeekLock::ensureOpen((string) $result->week_id);
+        }
 
         return $result;
     }
